@@ -40,13 +40,15 @@
 python3 listing/self_check.py        # 改动技能包后必跑：frontmatter 必填与规格/examples 上限与中英一致/
                                      #   YAML/逐技能 token 闸/空目录/同技能与跨技能引用存在性/产品专属词/
                                      #   沿革从句/六包版本一致/缺依赖冒烟/模板中文字体/CHANGELOG 顶行
-python3 tests/engine_smoke.py        # 引擎回归电池 E01–E106（内容保真/批注与编号/跨平台与发版闸/真机复盘/Windows 兼容/
+python3 tests/engine_smoke.py        # 引擎回归电池 E01–E112（内容保真/批注与编号/跨平台与发版闸/真机复盘/Windows 兼容/
                                      #   格式件保真红线/文档检查/公司版式读取/落盘元数据清零/落盘路径防呆/.doc 通道回退/
                                      #   版式读取遇到不规整文档/用户模板缺标题样式/超过 5MB 的 .doc 不自动转/
                                      #   LibreOffice 转换超时杀干净再提醒用户/版式读取的说法与回显/
                                      #   公司版式登记与自动采用（对话修订、往返一致、读数补洞、封面页眉落地、
                                      #   首次登记与小标题跳级与封面空段三处真机缺陷/
-                                     #   E105 多册合册落公司封面/E106 删整本重合册指纹不崩））；
+                                     #   E105 多册合册落公司封面/E106 删整本重合册指纹不崩/
+                                     #   E107–E109 招标明文排版要求通道与 format-check 对照/
+                                     #   E110–E112 表格列宽读取登记应用与往返））；
                                      #   改 docx_toolkit 前先补失败用例；E24/E29/E34/E63/E76h 靠 LibreOffice，缺了记失败不跳过
 python3 tests/review_smoke.py        # 评审台服务生命周期电池 R01–R09（零第三方依赖，跨平台）；
                                      #   动 serve_review 的探活/关停前先补失败用例
@@ -134,7 +136,7 @@ python3 listing/build_package.py     # 发版打包：产出 out-zips/tender-wri
   分工：引擎管自家产物保存即无痕，sanitize 管外部文件的事后体检与清理（rsid、批注/
   修订作者名录、PDF、.doc 只有它管）；③`inspect` / `layout-read` 不改被检查（读取）的文件，
   **结果落盘参数是路径不是开关**：`inspect --json`、`layout-read --json` 与 `--out`、
-  `check_writing --json` 后面跟的是结果要写入的文件（`.json` / `.md`），写之前一律过
+  `check_writing --json`、`format-check --out` 后面跟的是结果要写入的文件（`.json` / `.md`），写之前一律过
   `guard_dump_path`（docx_toolkit）——落到本次要读的文件上、或后缀不是它写出的格式即拒
   （退出码 2，报错点破语义并给正确写法），且必须在读取与校验**之前**调，拦下时什么都
   还没做；新增带落盘参数的命令照此过闸。`inspect` 没给要检查的文件同样报参数错（检查
@@ -315,8 +317,18 @@ python3 listing/build_package.py     # 发版打包：产出 out-zips/tender-wri
     它带偏了 12 轮），加粗与否看 PDF 里的字体名。本机真实的登记目录别拿来当试验场——
     验收用 `TENDER_LAYOUT_HOME` 指到临时目录（⚠ 命令行上每个命令的内联环境变量只管
     自己那一条，2026-11-27 深夜曾被这个坑把测试登记写进真实目录）。
-  - **这一版还没接上**（登记回显明说，不许含糊成「都按这个样式」）：表格列宽——要转
-    历史标书的列宽习惯，另批做；招标给了列宽的格式件照旧只拷不改。
+  - **2.6.0 版式线收官**（2026-11-28 立项、用户拍板四项决策）：①招标明文排版要求通道——
+    requirements-format.md「四、明文排版要求」节（与规格表同构，`_tender_leaves` 逐项提叶、
+    fmt 按段覆盖 `_fmt_spoken`：招标没说的段不顶掉公司取值），create/assemble 带
+    `--tender-format` 前置解析 die(2) 闸，优先级＝招标明文＞用户明说＞公司登记＞内置，
+    `--ignore-layout` 只关公司版式、招标要求照常生效，显式 `--template` 不自动套（E107/E108）；
+    ②`format-check` 格式合规对照（叶子级比对，满足/不满足/读不出三档，「未发现」判读不出；
+    只读不拦退出码 0，`--out` 过 guard_dump_path；E109，顺带修 parse 对齐行未发现值不跳过）；
+    ③表格列宽跟版式——步骤 0 真实样本标定（东方证券 75/75 张全等宽＝唯一可机器判定的习惯，
+    奥哲固定列宽全与格式件同源不采信）：全等宽容差 2% 读「均分」、占比不一读「未发现稳定
+    习惯」，自建表按均分等分（内容分配让位、短标签下限仍保），「还没接上」清单已摘除
+    （E110–E112，E90 往返清单扩「列宽」，E93c/E97c 契约随新行为更新）。列宽读取落 `_layout_tables`
+    的 colws vote；动它之前先看 engine_smoke（E110–E112）。招标给了列宽的格式件照旧只拷不改。
 - **环节间共享模块三形态解析**：脚本用 `_sibling_scripts()` 按
   扁平(上架包) → 平级 `../<环节>` → `stages/<环节>` 顺序找兄弟环节 `scripts/`
   （现由 `build_dispatch`/`check_writing`/`build_review`/`apply_review` 四脚本使用）。

@@ -1516,6 +1516,8 @@ def _emit_table_inner(doc: Document, blk: dict) -> None:
     size = base_pt if grid_w <= 6 else (max(base_pt - 1, 7.5) if grid_w <= 8 else max(base_pt - 1.5, 7))
     chars, disp = _col_profiles(hspecs, rspecs, grid_w)
     auto_w = [max(6, min(50, c)) for c in chars] if any(chars) else None
+    if _lay("table", "colw") == "均分":
+        auto_w = None      # 登记的公司习惯：自建表各列等宽（内容分配让位；短标签下限仍保）
     mins = [_label_min_tw(d, size, content_tw) for d in disp]
     col_w = _grid_col_widths(blk, grid_w, content_tw, auto_w, mins)
     compact = grid_w >= 9
@@ -6910,7 +6912,7 @@ def _layout_tables(ctx, rows, body) -> None:
     """只统计正文区的表：封面信息栏、评分索引表这类招标规定的格式件不是公司的表样。"""
     from docx.table import Table
     doc = ctx["doc"]
-    kinds, hstyles, dfmts, widths, mars = [], [], [], [], []
+    kinds, hstyles, dfmts, widths, mars, colws = [], [], [], [], [], []
     fixed = cant_n = hdr_n = n = 0
     for el in body:
         if el.tag != qn("w:tbl"):
@@ -6968,6 +6970,12 @@ def _layout_tables(ctx, rows, body) -> None:
             widths.append(f"固定 {_tw_cm(w_val)} 厘米")
         else:
             widths.append("自动")
+        grid_el = el.find(qn("w:tblGrid"))
+        cw = [int(g.get(qn("w:w")) or 0) for g in grid_el.findall(qn("w:gridCol"))] if grid_el is not None else []
+        if len(cw) >= 2 and sum(cw) > 0 and max(cw) - min(cw) <= sum(cw) * 0.02:
+            colws.append("均分")          # 各列等宽（容差 2%：dxa 取整与四舍五入的零头）——
+        elif len(cw) >= 2:                # 步骤 0 标定（2026-11-28）：真实样本里唯一可机器判定的列宽习惯；
+            colws.append("未发现稳定习惯")  # 固定占比的表全部与招标格式件同源，不采信为公司习惯
         mar_el = tblpr.find(qn("w:tblCellMar")) if tblpr is not None else None
         if mar_el is None:
             mar_el = sd["mar"]
@@ -6997,6 +7005,8 @@ def _layout_tables(ctx, rows, body) -> None:
         rows.vote("表格", "表格文字", [(f["ea"], f["pt"], f["al"]) for f in dfmts],
                   lambda k: f"中文{k[0] or '（默认）'}｜{_pt_label(k[1])}｜{k[2]}", f"数据行单元格 {len(dfmts)} 格")
     rows.vote("表格", "表格宽度", widths, lambda k: k, f"表格 {n} 张")
+    if colws:
+        rows.vote("表格", "列宽", colws, lambda k: k, f"多列表 {len(colws)} 张")
     rows.vote("表格", "单元格边距", mars, lambda k: k, f"表格 {n} 张（缺省 0.19 厘米）")
     lay_val = "固定宽度" if fixed * 2 > n else "自动宽度"
     if cant_n * 2 > n:
@@ -7335,7 +7345,7 @@ _ITEM_GROUP = {
                      "目录行距", "目录段前段后", "目录缩进", "目录点线"), "目录"),
     **dict.fromkeys(("编号形态", "编号间隔", "章起新页", "标题层级", "标题一级", "标题一级间距", "标题二级",
                      "标题二级间距", "标题三级", "标题三级间距", "标题四级", "标题四级间距"), "标题"),
-    **dict.fromkeys(("表格边框", "表头样式", "表格文字", "表格宽度", "单元格边距", "表格布局", "表题"), "表格"),
+    **dict.fromkeys(("表格边框", "表头样式", "表格文字", "表格宽度", "列宽", "单元格边距", "表格布局", "表题"), "表格"),
     "图题": "图", "图宽": "图",
 }
 
@@ -7717,10 +7727,11 @@ def parse_layout_spec(text: str) -> dict:
     b["line"] = one("行距", _p_line, required=False) or ["360", "auto"]
     b.update(one("段前段后", _p_ba, required=False) or {"before": None, "after": None})
     b["ind"] = one("缩进", _p_ind, required=False)
-    b["align"] = first("对齐", required=False) or ["左"]
-    b["align"] = b["align"][0]
-    if b["align"] not in _ALIGN_W:
-        errors.append(f"第 {by['对齐'][2]} 行「对齐」：写成左／两端／居中／右／分散其中一种，「{b['align']}」认不出")
+    al = first("对齐", required=False)
+    if al and not al[0].startswith(("未发现", "未见")):
+        b["align"] = al[0]
+        if b["align"] not in _ALIGN_W:
+            errors.append(f"第 {by['对齐'][2]} 行「对齐」：写成左／两端／居中／右／分散其中一种，「{b['align']}」认不出")
 
     heads = v["headings"]
     for n in (1, 2, 3, 4):
@@ -7776,6 +7787,7 @@ def parse_layout_spec(text: str) -> dict:
     tb["header"] = one("表头样式", _p_header, required=False)
     tb["text"] = one("表格文字", _p_fmt, required=False)
     tb["mar"] = one("单元格边距", _p_cellmar, required=False)
+    tb["colw"] = one("列宽", _p_colw, required=False)
     v["caption"] = {"table": one("表题", _p_caption, required=False), "figure": one("图题", _p_caption, required=False)}
     fields = first("封面字段", required=False)
     v["cover_fields"] = ([x.strip() for x in fields[0].split("、") if x.strip()] if fields else [])
@@ -7784,6 +7796,15 @@ def parse_layout_spec(text: str) -> dict:
     if errors:
         raise ValueError("；".join(errors))
     return {"values": v, "suspect": suspect}
+
+
+def _p_colw(s: str) -> str:
+    """列宽取值：只收「均分」（步骤 0 标定：真实样本里唯一可机器判定的公司习惯）。"""
+    s = s.strip()
+    if s == "均分":
+        return s
+    raise ValueError("列宽写成「均分」（各列等宽）——逐列固定宽度还没有可机器判定的读法，不收；"
+                     "要回到按内容分配就写「未发现稳定习惯」")
 
 
 def _p_scheme(s: str) -> str:
@@ -7798,6 +7819,339 @@ def _p_image(s: str):
         return None
     m = re.search(r"版心宽的 ([0-9]+)%", s)
     return {"ratio": int(m.group(1)) / 100 if m else 1.0, "center": s.strip().startswith("居中")}
+
+
+# ---- 招标明文排版要求（政策句变机制：招标写了的项优先于公司版式，没写的项照旧。
+#      要求表在 analysis 产物 requirements-format.md 的「四、明文排版要求」节，与版式规格表
+#      同构——parse_layout_spec 现成解析器直接吃，这里只做「只覆盖明说了的项」的合并。）
+
+_TENDER_HEAD = "四、明文排版要求"
+
+# 招标排版要求表里可登记的项目名（页眉/页面设置差异/中文版式/列表习惯/空行习惯不在内：
+# 页眉要提取资产、其余只记不落——招标写了这些时模型放回结构要求，不进这张表）。
+_TENDER_ITEM_KEYS = (
+    "纸张", "页边距", "对称页边距", "文档网格",
+    "正文字体", "正文字号", "行距", "段前段后", "缩进", "对齐",
+    "目录标题", "目录一级条目", "目录二级条目", "目录三级条目", "目录四级条目",
+    "目录行距", "目录段前段后", "目录缩进", "目录层级", "目录点线",
+    "编号形态", "编号间隔", "章起新页",
+    "标题一级", "标题一级间距", "标题二级", "标题二级间距", "标题三级", "标题三级间距",
+    "标题四级", "标题四级间距",
+    "表格边框", "表头样式", "表格文字", "单元格边距", "列宽",
+    "表题", "图题", "封面字段", "页码写法", "图宽",
+)
+
+
+def _fmt_spoken(s: str) -> dict:
+    """取值原文里实际写了哪几段——fmt 形态的项按段覆盖：招标没说的段（加粗/对齐…）
+    不许把公司版式的取值顶掉。"""
+    parts = [x.strip() for x in s.split("｜")]
+    return {"ea": any(p.startswith("中文") for p in parts),
+            "pt": any("磅" in p or p in _PT_NAMES for p in parts),
+            "bold": any(p in ("加粗", "不加粗") for p in parts),
+            "align": any(p in _ALIGN_W for p in parts)}
+
+
+def _tender_leaves(parsed: dict, raw: dict) -> dict[str, dict]:
+    """{项目名: {叶子键: 值}}，叶子键形如 page/top、headings/1/pt、pagenum——只含招标明说了
+    的项。parse_layout_spec 对没写的项填内置缺省，整树合并会把公司版式冲回内置，所以逐项挑；
+    fmt 形态再按段挑（_fmt_spoken：取值原文里没写的段不占位），间距只取非 None。
+    overlay 合并（_leaves_to_overlay）与格式合规比对（format-check）共用这一份提取。"""
+    v = parsed["values"]
+    out: dict[str, dict] = {}
+
+    def put(item: str, key: str, val) -> None:
+        if val is None or val == "" or (not val and isinstance(val, (dict, list, tuple))):
+            return
+        out.setdefault(item, {})[key] = val
+
+    def put_fmt(item: str, key: str, f, raw_val: str) -> None:
+        if not isinstance(f, dict):
+            return
+        sp = _fmt_spoken(raw_val)
+        if sp["ea"] and f.get("ea"):
+            put(item, key + "/ea", f["ea"])
+            put(item, key + "/ascii", f.get("ascii"))
+        if sp["pt"]:
+            put(item, key + "/pt", f.get("pt"))
+        if sp["bold"] and f.get("bold") is not None:
+            out.setdefault(item, {})[key + "/bold"] = bool(f.get("bold"))
+        if sp["align"] and f.get("align"):
+            out.setdefault(item, {})[key + "/align"] = f.get("align")
+
+    pg = v.get("page") or {}
+    if "纸张" in raw:
+        put("纸张", "page/w", pg.get("w"))
+        put("纸张", "page/h", pg.get("h"))
+    if "页边距" in raw:
+        for k in ("top", "bottom", "left", "right"):
+            put("页边距", f"page/{k}", pg.get(k))
+    if "对称页边距" in raw:
+        out.setdefault("对称页边距", {})["page/mirror"] = bool(pg.get("mirror"))
+    if "文档网格" in raw:
+        put("文档网格", "page/grid", pg.get("grid"))
+
+    b = v.get("body") or {}
+    if "正文字体" in raw:
+        put("正文字体", "body/ea", b.get("ea"))
+        put("正文字体", "body/ascii", b.get("ascii"))
+    if "正文字号" in raw:
+        put("正文字号", "body/pt", b.get("pt"))
+    if "行距" in raw:
+        put("行距", "body/line", b.get("line"))
+    if "段前段后" in raw:
+        put("段前段后", "body/before", b.get("before"))
+        put("段前段后", "body/after", b.get("after"))
+    if "缩进" in raw:
+        put("缩进", "body/ind", b.get("ind"))
+    if "对齐" in raw:
+        put("对齐", "body/align", b.get("align"))
+
+    hd = v.get("headings") or {}
+    for n in (1, 2, 3, 4):
+        cn = _DEPTH_CN[n - 1]
+        if f"标题{cn}级" in raw:
+            put_fmt(f"标题{cn}级", f"headings/{n}", hd.get(str(n)) or {}, raw[f"标题{cn}级"][0])
+        if f"标题{cn}级间距" in raw:
+            sp = hd.get(str(n)) or {}
+            for k in ("line", "before", "after"):
+                put(f"标题{cn}级间距", f"headings/{n}/{k}", sp.get(k))
+
+    t = v.get("toc") or {}
+    if "目录标题" in raw:
+        put_fmt("目录标题", "toc/title", t.get("title"), raw["目录标题"][0])
+    for n in (1, 2, 3, 4):
+        cn = _DEPTH_CN[n - 1]
+        if f"目录{cn}级条目" in raw:
+            put_fmt(f"目录{cn}级条目", f"toc/levels/{n}", (t.get("levels") or {}).get(str(n)),
+                    raw[f"目录{cn}级条目"][0])
+    if "目录行距" in raw:
+        put("目录行距", "toc/line", t.get("line"))
+    if "目录段前段后" in raw:
+        put("目录段前段后", "toc/before", t.get("before"))
+        put("目录段前段后", "toc/after", t.get("after"))
+    if "目录缩进" in raw:
+        put("目录缩进", "toc/indent", t.get("indent"))
+    if "目录层级" in raw:
+        out.setdefault("目录层级", {})["toc/depth"] = t.get("depth", 3)
+    if "目录点线" in raw:
+        put("目录点线", "toc/leader", t.get("leader"))
+
+    if "编号形态" in raw:
+        out.setdefault("编号形态", {})["numbering/scheme"] = (v.get("numbering") or {}).get("scheme") or "chapter"
+    if "编号间隔" in raw:
+        put("编号间隔", "numbering/sep", (v.get("numbering") or {}).get("sep"))
+    if "章起新页" in raw:
+        out.setdefault("章起新页", {})["chapter_new_page"] = v.get("chapter_new_page", True)
+
+    tb = v.get("table") or {}
+    if "表格边框" in raw:
+        put("表格边框", "table/border", tb.get("border"))
+    if "表头样式" in raw:
+        put("表头样式", "table/header", tb.get("header"))
+    if "表格文字" in raw:
+        put_fmt("表格文字", "table/text", tb.get("text"), raw["表格文字"][0])
+    if "单元格边距" in raw:
+        put("单元格边距", "table/mar", tb.get("mar"))
+    if "列宽" in raw:
+        put("列宽", "table/colw", tb.get("colw"))
+
+    cap = v.get("caption") or {}
+    if "表题" in raw:
+        put("表题", "caption/table", cap.get("table"))
+    if "图题" in raw:
+        put("图题", "caption/figure", cap.get("figure"))
+    if "页码写法" in raw:
+        put("页码写法", "pagenum", v.get("pagenum"))
+    if "图宽" in raw:
+        put("图宽", "image", v.get("image"))
+    if "封面字段" in raw:
+        put("封面字段", "cover_fields", v.get("cover_fields"))
+    return {k: ls for k, ls in out.items() if ls}
+
+
+def _leaves_to_overlay(leaves: dict) -> dict:
+    """叶子键（page/top 形）→ _LAYOUT values 形状的嵌套 dict，供 _merge_tender。"""
+    ov: dict = {}
+    for ls in leaves.values():
+        for key, val in ls.items():
+            parts = key.split("/")
+            cur = ov
+            for p in parts[:-1]:
+                cur = cur.setdefault(p, {})
+            cur[parts[-1]] = val
+    return ov
+
+
+def _tender_section_text(text: str) -> str | None:
+    """requirements-format.md 里「四、明文排版要求」节的正文（到下一个 ## 或文件尾）。"""
+    lines = text.splitlines()
+    start = None
+    for i, ln in enumerate(lines):
+        if ln.strip().startswith("## ") and _TENDER_HEAD in ln:
+            start = i + 1
+            break
+    if start is None:
+        return None
+    end = len(lines)
+    for j in range(start, len(lines)):
+        if lines[j].strip().startswith("## "):
+            end = j
+            break
+    return "\n".join(lines[start:end])
+
+
+def load_tender_format(path) -> dict | None:
+    """招标明文排版要求 → overlay 取值（只含招标明说了的项）。文件没有该节返回 None（没有要求
+    是常态）；有节但项目名不认识、取值写法错就 die(2)——前置闸，不许带着没解析的要求开写。"""
+    p = Path(path)
+    if not p.is_file():
+        die(f"招标排版要求文件不存在：{p}", 2)
+    text = p.read_text(encoding="utf-8-sig")
+    sec = _tender_section_text(text)
+    if sec is None:
+        print(f"[排版要求] {p.name} 里没有「{_TENDER_HEAD}」节——本次没有招标排版要求生效")
+        return None
+    try:
+        rows = _spec_rows(sec)
+    except ValueError as exc:
+        die(f"招标排版要求表读不出来（{_TENDER_HEAD} 节）：{exc}", 2)
+    raw: dict = {}
+    for _grp, item, val, _basis, _lv, _no in rows:
+        raw.setdefault(item, (val, _no))
+    unknown = [it for it in raw if it not in _TENDER_ITEM_KEYS]
+    if unknown:
+        die("招标排版要求表里有认不出的项目：" + "、".join(sorted(unknown))
+            + "——可登记的项：" + "、".join(_TENDER_ITEM_KEYS)
+            + "；招标写了页眉、份数这类不在表里的要求时，放回结构要求节或加批注，不进这张表", 2)
+    try:
+        parsed = parse_layout_spec(sec)
+    except ValueError as exc:
+        die(f"招标排版要求表取值写法有误（{_TENDER_HEAD} 节）：{exc}"
+            "——写法跟版式规格表一致，例：正文字体=「中文宋体、西文 Times New Roman」", 2)
+    leaves = _tender_leaves(parsed, raw)
+    return {"values": _leaves_to_overlay(leaves), "items": list(leaves.keys()), "suspect": parsed["suspect"]}
+
+
+def _merge_tender(rec: dict, ov: dict) -> None:
+    """招标 overlay 并进登记取值：只动招标明说了的叶子（fmt 段级、间距非 None 才进来），
+    没说的项公司版式照旧。pagenum/image/chapter_new_page/cover_fields 是顶层标量组。"""
+    vals = rec.setdefault("values", {})
+    for grp, items in ov.items():
+        if not isinstance(items, dict):
+            vals[grp] = items
+            continue
+        tgt = vals.setdefault(grp, {})
+        if not isinstance(tgt, dict):
+            vals[grp] = items
+            continue
+        for k, val in items.items():
+            if isinstance(val, dict) and isinstance(tgt.get(k), dict):
+                tgt[k].update(val)
+            else:
+                tgt[k] = val
+
+
+_LEAF_CN = {"ea": "中文字体", "ascii": "西文字体", "pt": "字号", "bold": "加粗", "align": "对齐",
+            "top": "上边距", "bottom": "下边距", "left": "左边距", "right": "右边距",
+            "line": "行距", "before": "段前", "after": "段后", "ind": "缩进", "w": "纸宽", "h": "纸高",
+            "mirror": "对称页边距", "grid": "文档网格", "title": "标题格式", "depth": "层级",
+            "leader": "点线", "scheme": "编号形态", "sep": "编号间隔", "border": "框线",
+            "header": "表头", "text": "文字", "mar": "单元格边距", "colw": "列宽",
+            "table": "表题", "figure": "图题", "pagenum": "页码", "image": "图宽",
+            "cover_fields": "封面字段", "chapter_new_page": "章起新页"}
+
+
+def _fmt_leaf_cn(key: str) -> str:
+    """叶子键（headings/1/pt 形）→ 说法（标题一级：字号）。"""
+    parts = key.split("/")
+    tail = _LEAF_CN.get(parts[-1], parts[-1])
+    if len(parts) > 1 and parts[0] == "headings":
+        return f"标题{parts[1]}级：{tail}"
+    if len(parts) > 1 and parts[0] == "toc" and len(parts) > 2:
+        return f"目录{parts[2]}级条目：{tail}"
+    return "/".join(parts[:-1]) + "：" + tail if len(parts) > 1 else tail
+
+
+def _leaf_eq(a, b) -> bool:
+    if isinstance(a, (list, tuple)) or isinstance(b, (list, tuple)):
+        return list(a) == list(b)
+    return a == b
+
+
+def cmd_format_check(args) -> None:
+    """格式合规对照：招标明文排版要求 ↔ 成品读回，逐项比对（只比招标明说了的项，叶子级）。
+    只读不拦——有不满足也退出码 0，拦不拦由模型与用户决定，对照表先如实给出。"""
+    tender, docx = Path(args.tender), Path(args.docx)
+    if args.out:      # 防呆闸在读之前过（拦下时什么都还没做）；没给 --out 就没有要防的
+        guard_dump_path(args.out, (docx,), ".md", "--out",
+                        hint="format-check --tender work/analysis/requirements-format.md 整本.docx --out work/格式合规.md")
+    if not tender.is_file():
+        die(f"招标排版要求文件不存在：{tender}", 2)
+    if not docx.is_file():
+        die(f"要核对的成品不存在：{docx}", 2)
+    if docx.suffix.lower() != ".docx":
+        die(f"只收 .docx 成品（.doc 先转成 .docx 再核对）：{docx.name}", 2)
+    sec = _tender_section_text(tender.read_text(encoding="utf-8-sig"))
+    if sec is None:
+        die(f"{tender.name} 里没有「{_TENDER_HEAD}」节——没有可核对的招标排版要求", 2)
+    try:
+        rows_t = _spec_rows(sec)
+        parsed_t = parse_layout_spec(sec)
+    except ValueError as exc:
+        die(f"招标排版要求表读不出来（{_TENDER_HEAD} 节）：{exc}", 2)
+    raw_t: dict = {}
+    for _g, item, val, _b, _lv, _no in rows_t:
+        raw_t.setdefault(item, (val, _no))
+    try:
+        md_r = "\n".join(_layout_group_lines(layout_read_doc(Document(str(docx))))[0])
+        parsed_r = parse_layout_spec(md_r)
+        raw_r: dict = {}
+        for _g, item, val, _b, _lv, _no in _spec_rows(md_r):
+            raw_r.setdefault(item, (val, _no))
+    except Exception as exc:
+        die(f"成品读回失败（{docx.name}）：{exc}", 2)
+    leaves_t = _tender_leaves(parsed_t, raw_t)
+    leaves_r = _tender_leaves(parsed_r, raw_r)
+    n_ok = n_bad = n_unread = 0
+    lines = ["# 格式合规对照表", "",
+             f"> 招标要求：{tender.name}「{_TENDER_HEAD}」节；成品：{docx.name}。",
+             "> 只比对招标明说了的项（叶子级）；「读不出」= 成品读回里没有这一项。检查只读不拦："
+             "有不满足的项，转告用户「招标要求 X、成品是 Y」，用户要改才动文件。", ""]
+    if not leaves_t:
+        lines.append("没有可核对的招标排版要求（该节没有认得出的取值）。")
+        print("[格式合规] 没有可核对的招标排版要求")
+    else:
+        lines += ["| 项目 | 招标要求 | 成品 | 判定 |", "|---|---|---|---|"]
+        for item, ls in leaves_t.items():
+            want_raw = raw_t[item][0]
+            if item not in raw_r:
+                n_unread += 1
+                lines.append(f"| {item} | {_md_cell(want_raw, 60)} | 〈读不出〉 | 读不出 |")
+                continue
+            got_raw = raw_r[item][0]
+            if got_raw.startswith(("未发现", "未见")):
+                # 行在但没有可读样本（成品没有正文段／没有表格）：无从核对，不是不满足
+                n_unread += 1
+                lines.append(f"| {item} | {_md_cell(want_raw, 60)} | {_md_cell(got_raw, 60)} | 读不出 |")
+                continue
+            ls_r = leaves_r.get(item) or {}
+            diff = [k for k, w in ls.items() if k not in ls_r or not _leaf_eq(w, ls_r[k])]
+            if diff:
+                n_bad += 1
+                lines.append(f"| {item} | {_md_cell(want_raw, 60)} | {_md_cell(got_raw, 60)} | "
+                             f"不满足（{'、'.join(_fmt_leaf_cn(k) for k in diff)}） |")
+            else:
+                n_ok += 1
+                lines.append(f"| {item} | {_md_cell(want_raw, 60)} | {_md_cell(got_raw, 60)} | 满足 |")
+        lines += ["", f"满足 {n_ok}、不满足 {n_bad}、读不出 {n_unread}（共 {len(leaves_t)} 项）。"]
+        print(f"[格式合规] 招标明文排版要求 {len(leaves_t)} 项：满足 {n_ok}、不满足 {n_bad}、读不出 {n_unread}")
+        if n_bad:
+            print("  不满足的项见对照表——转告用户「招标要求 X、成品是 Y」，用户要改才动文件（只读不拦）")
+    if args.out:
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.out).write_text("\n".join(lines) + "\n", encoding="utf-8")
+        print(f"[对照表已落盘] {args.out}")
 
 
 # ---- 登记目录的读写
@@ -7829,7 +8183,8 @@ def _write_record(home: Path, rec: dict, text: str) -> None:
 
 def _layout_pending(rec: dict) -> list[str]:
     """这一版还没接上的项：登记时明说，模型据此转告用户（不许含糊成「都按这个样式」）。
-    封面与页眉看登记时有没有提取到资产；页眉公司本来就没有（规格表页眉行=无）也不算没接上。"""
+    封面与页眉看登记时有没有提取到资产；页眉公司本来就没有（规格表页眉行=无）也不算没接上。
+    表格列宽 2.6.0 已接上（只认「均分」形态——步骤 0 标定唯一可机器判定的公司习惯）。"""
     assets = rec.get("assets") or {}
     out = []
     if not assets.get("cover"):
@@ -7837,7 +8192,6 @@ def _layout_pending(rec: dict) -> list[str]:
     hd_row = ((rec.get("values") or {}).get("page") or {}).get("header_row") or ""
     if not assets.get("header") and hd_row not in ("无", ""):
         out.append("页眉（logo 与文字——重新登记时带 --source 即可接上）")
-    out.append("表格列宽（列宽仍由引擎按内容分配）")
     return out
 
 
@@ -8004,21 +8358,48 @@ def load_layout() -> dict | None:
 
 
 def activate_layout(args) -> None:
-    """出文档的命令（建节／合册／插图）开工前决定本次按不按登记的公司版式出。显式给了模板、或
-    --ignore-layout（用户说这次不用公司版式），一律回到内置口径。"""
+    """出文档的命令（建节／合册）开工前决定本次按什么版式出。优先级：招标明文 > 用户明说
+    （--numbering 等明给参数） > 公司登记 > 内置。招标明文排版要求（--tender-format，analysis
+    产物 requirements-format.md 的「四、明文排版要求」节）是义务，--ignore-layout 只是不用
+    公司版式、招标要求照常生效；显式 --template 与招标要求并存时招标要求不自动套（模板自己
+    说了算，回显点名请模型开写时对照自查）。"""
     global _LAYOUT
     _LAYOUT = None
     if args.cmd not in ("create", "assemble", "image"):
         return
-    if getattr(args, "template", None) or getattr(args, "ignore_layout", False):
+    tender = None
+    tf = getattr(args, "tender_format", None)
+    if tf:
+        tender = load_tender_format(tf)     # 前置闸：读不出 die(2)，这里什么都还没做
+    if not tender:
+        if getattr(args, "template", None) or getattr(args, "ignore_layout", False):
+            return
+        rec = load_layout()
+        if not rec or not rec.get("values"):
+            return
+        _LAYOUT = rec
+        if args.cmd in ("create", "assemble"):
+            print(f"[版式] 本次按公司版式「{rec.get('name', '')}」出稿（{rec.get('registered_at', '')} 登记；"
+                  f"招标文件另有格式要求的以招标的为准）")
+        return
+    items = "、".join(tender["items"])
+    if getattr(args, "template", None):
+        print(f"[排版要求] 显式给了模板，招标明文排版要求没有自动套用（模板与要求并存时以模板为准）——"
+              f"开写时对照「{_TENDER_HEAD}」节逐项自查：{items}")
+        return
+    if getattr(args, "ignore_layout", False):
+        _LAYOUT = {"name": "招标要求", "values": tender["values"], "suspect": tender["suspect"]}
+        print(f"[版式] 不按公司版式；招标明文排版要求照常生效：{items}")
         return
     rec = load_layout()
-    if not rec or not rec.get("values"):
+    if rec and rec.get("values"):
+        _merge_tender(rec, tender["values"])
+        rec["suspect"] = (rec.get("suspect") or []) + [f"招标要求：{s}" for s in tender["suspect"]]
+        _LAYOUT = rec
+        print(f"[版式] 本次按公司版式「{rec.get('name', '')}」出稿；招标明文排版要求按招标出：{items}")
         return
-    _LAYOUT = rec
-    if args.cmd in ("create", "assemble"):
-        print(f"[版式] 本次按公司版式「{rec.get('name', '')}」出稿（{rec.get('registered_at', '')} 登记；"
-              f"招标文件另有格式要求的以招标的为准）")
+    _LAYOUT = {"name": "招标要求", "values": tender["values"], "suspect": tender["suspect"]}
+    print(f"[版式] 未登记公司版式；招标明文排版要求生效：{items}")
 
 
 # ---- 把版式写进文档（样式与页面）
@@ -8298,6 +8679,8 @@ def _layout_lines(rec: dict) -> tuple[list[str], list[str]]:
         on.append("页眉（公司标书没有页眉，不出）")
     if (v.get("table") or {}).get("mar") not in (None, 108):
         on.append(f"表格单元格边距（左右 {_tw_cm(v['table']['mar'])} 厘米）")
+    if (v.get("table") or {}).get("colw") == "均分":
+        on.append("表格列宽（均分——自建表各列等宽，跟公司历史标书的习惯）")
     return on, _layout_pending(rec)
 
 
@@ -8472,7 +8855,11 @@ def main() -> None:
     sp.add_argument("--template", help="版式模板 docx（缺省：登记了公司版式就按公司版式出，没登记用包内基准模板；"
                                        "显式给了模板就不按公司版式）")
     sp.add_argument("--ignore-layout", action="store_true",
-                    help="本次不按登记的公司版式出，用内置版式（用户明说「这次不用公司版式」时才加）")
+                    help="本次不按登记的公司版式出，用内置版式（用户明说「这次不用公司版式」时才加；"
+                         "招标明文排版要求不受它影响，照常生效）")
+    sp.add_argument("--tender-format", default=None,
+                    help="招标明文排版要求文件（analysis 产物 requirements-format.md）——「四、明文排版"
+                         "要求」节里招标写明的项优先于公司版式，没写的项照旧；由模型接线，用户不感知")
     sp.add_argument("--landscape", action="store_true",
                     help="整节横向页（A4 横版）——宽表节（9 列以上团队/资信表）用")
     sp.add_argument("--replace", action="store_true", help="已存在时覆盖重写")
@@ -8569,7 +8956,11 @@ def main() -> None:
     sp.add_argument("--template", help="版式模板 docx（缺省：登记了公司版式就按公司版式出，没登记用包内基准模板；"
                                        "显式给了模板就不按公司版式，模板的页面设置与页眉页脚原样保留）")
     sp.add_argument("--ignore-layout", action="store_true",
-                    help="本次不按登记的公司版式出，用内置版式（用户明说「这次不用公司版式」时才加）")
+                    help="本次不按登记的公司版式出，用内置版式（用户明说「这次不用公司版式」时才加；"
+                         "招标明文排版要求不受它影响，照常生效）")
+    sp.add_argument("--tender-format", default=None,
+                    help="招标明文排版要求文件（analysis 产物 requirements-format.md）——「四、明文排版"
+                         "要求」节里招标写明的项优先于公司版式，没写的项照旧；由模型接线，用户不感知")
     sp.add_argument("--allow-format-change", default="",
                     help="用户已在对话里明确同意改表格式的节名，逗号分隔（节文件名主干）——"
                          "格式件保真核对对这些节放行；擅自改招标格式件是废标级红线，无用户同意不得使用")
@@ -8614,6 +9005,15 @@ def main() -> None:
                     help="把读取结果写成 JSON 文件——后面跟落盘路径（须 .json，如 work/review/layout-read.json）；"
                          "不给就只打印")
     sp.set_defaults(func=cmd_layout_read)
+
+    sp = sub.add_parser("format-check", help="格式合规对照（只读不拦）：招标明文排版要求 ↔ 成品读回，"
+                                          "逐项比对，只比招标明说了的项")
+    sp.add_argument("--tender", required=True,
+                    help="招标明文排版要求文件（analysis 产物 requirements-format.md，读其「四、明文排版要求」节）")
+    sp.add_argument("docx", help="要核对的成品 .docx（整本或节文件）")
+    sp.add_argument("--out", default=None, metavar="格式合规.md",
+                    help="对照表落盘路径（须 .md）——是「结果写到哪个文件」，不是开关；缺省只打印")
+    sp.set_defaults(func=cmd_format_check)
 
     sp = sub.add_parser("layout-adopt", help="登记公司版式：把确认后的版式规格表登记为本机的默认版式，"
                                           "之后建节、合册不指定模板就自动按它出")

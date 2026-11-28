@@ -159,6 +159,20 @@ E104 登记资料库旧名自动载入：他主体痕迹=疑似残留不拦、�
 第 23 批 之江真机两处崩溃入库（2026-11-28 真机就地补丁被 2.4.5 同步覆盖，官方修复落仓库）
 E105 多册合册 + 登记版式封面：封面节点无节文件时按册落公司封面（改前 str/str TypeError 必崩）
 E106 删整本重合册：指纹记录在、整本不在——正当处置不崩（改前 FileNotFoundError），指纹刷新
+
+第 24 批 招标明文排版要求（2.6.0：政策句变机制——招标写了的项优先于公司版式，没写的照旧）
+E107 「四、明文排版要求」节解析成 overlay：明说的项按招标出（fmt 形态按段覆盖，没写的段
+    不顶掉公司版式）；没有该节=阴性；写法错/项目名不认识退出码 2 且前置闸什么都不写
+E108 优先级钉子：招标页边距覆盖公司登记项；--ignore-layout 只关公司版式招标照常生效；
+    显式 --template 并存不自动套（回显点名自查）；无登记单独生效；合册同样接
+E109 format-check 对照表：满足/不满足逐项点名、只读不拦（不满足退出码也 0、被核文件字节不动）、
+    --out 是落盘路径不是开关（防呆）、没有「四、」节明说没有可核对项
+E110 layout-read 列宽行：全等宽=「均分」（步骤 0 标定唯一可机器判定的公司习惯）、占比不一=
+    「未发现稳定习惯」（固定占比与格式件同源不采信）、无多列表不出行
+E111 列宽登记与修订：生效清单点名、「还没接上」摘除、--set 收「均分」、写法错给样例、
+    「未发现稳定习惯」回内置
+E112 列宽应用与往返：登记「均分」后自建表等宽（内容分配让位）、样张读回与登记一致、
+    「未发现稳定习惯」回内置按内容分配（阴性对照）
 """
 import io
 import itertools
@@ -3939,7 +3953,7 @@ def _spec_table(text):
 _RT = ("纸张", "页边距", "文档网格", "页码写法", "正文字体", "正文字号", "行距", "段前段后", "缩进", "对齐",
        "目录标题", "目录一级条目", "目录二级条目", "目录三级条目", "目录行距", "目录层级", "编号形态", "编号间隔",
        "章起新页", "标题层级", "标题一级", "标题一级间距", "标题二级", "标题二级间距", "标题三级", "标题三级间距",
-       "表格边框", "表头样式", "表格文字", "表题", "图题")
+       "表格边框", "表头样式", "表格文字", "列宽", "表题", "图题")
 
 
 def e86():
@@ -4240,8 +4254,8 @@ def e93():
     check("E93b 页眉规格进了登记：文字、字号、对齐、横线、图尺寸都在",
           hd.get("text") == "测试科技股份有限公司" and hd.get("align") == "居中" and hd.get("border")
           and hd["images"][0].get("cx"), json.dumps(hd, ensure_ascii=False)[:300])
-    check("E93c 登记回显：生效清单里有封面与页眉，「还没接上」只剩表格列宽",
-          code == 0 and "封面（" in out and "页眉（" in out and "表格列宽" in out
+    check("E93c 登记回显：生效清单里有封面与页眉，「还没接上」只剩封面整页与页眉（列宽 2.6.0 已接上）",
+          code == 0 and "封面（" in out and "页眉（" in out and "表格列宽" not in out
           and "封面整页" not in out and "logo 与文字）" not in out.split("还没接上")[-1], out[-600:])
     home2, spec2, out2, code2 = _adopt("不提取", _header_doc("提取源二"))
     check("E93d 不带 --source：维持「还没接上」，并给一句怎么接（--source）",
@@ -4336,8 +4350,8 @@ def e97():
           (rec.get("assets") or {}).get("cover") == "封面.docx"
           and (rec["assets"].get("header") or {}).get("images"), json.dumps(rec.get("assets"), ensure_ascii=False)[:200])
     code, out = tk("layout-show", env=_LE(home))
-    check("E97c 登记后查看：生效清单含封面与页眉，还没接上只剩表格列宽",
-          code == 0 and "封面（" in out and "页眉（" in out and "表格列宽" in out, out[:420])
+    check("E97c 登记后查看：生效清单含封面与页眉，还没接上不再有表格列宽（列宽 2.6.0 已接上）",
+          code == 0 and "封面（" in out and "页眉（" in out and "表格列宽" not in out, out[:420])
 
 
 def e98():
@@ -4549,6 +4563,284 @@ def e106():
           f"exit={code} out={out[:240]}")
 
 
+# ---------------------------------------------------------------- 第 24 批：招标明文排版要求（2.6.0）
+
+
+def _tender_md(sec: str | None, name: str) -> Path:
+    """最小 requirements-format.md 夹具；sec=None 时没有「四、明文排版要求」节。"""
+    body = ("# 要点登记（夹具节选）\n\n## 一、投标文件结构要求\n"
+            "响应文件合并装订成册，正本一份、副本四份。\n")
+    if sec is not None:
+        body += f"\n## 四、明文排版要求\n\n{sec}"
+    p = WORK / f"reqfmt-{name}.md"
+    p.write_text(body, encoding="utf-8")
+    return p
+
+
+def e107():
+    """招标明文排版要求（通道 A）：「四、」节解析成 overlay——招标明说了的项按招标出
+    （fmt 形态按段覆盖：取值里没写的段不顶掉公司版式）；没有该节时行为与今天逐项相同（阴性）；
+    取值写法错、项目名不认识退出码 2 且前置闸什么都不写。"""
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    home, spec, out, code = _adopt("招标A", _plain_doc("招标A源"),
+                                   "标题一级=中文宋体、西文 Times New Roman｜三号（16 磅）｜加粗｜居中")
+    assert code == 0, out
+    tender = _tender_md(
+        "【正文】\n| 项目 | 取值 | 依据 | 确定/疑似 |\n|---|---|---|---|\n"
+        "| 正文字体 | 中文仿宋、西文 Times New Roman | 招标文件 第三章 3.2（L120） | 确定 |\n\n"
+        "【标题】\n| 项目 | 取值 | 依据 | 确定/疑似 |\n|---|---|---|---|\n"
+        "| 标题一级 | 中文黑体、西文 Times New Roman｜小二（18 磅） | 同上（L121） | 确定 |\n", "覆盖")
+    path = WORK / "招标A-节.docx"
+    code, out = tk("create", path, "--title", "甲", "--tender-format", tender, env=_LE(home))
+    d = Document(str(path)) if path.is_file() else None
+    h1 = d.styles["Heading 1"] if d else None
+    check("E107a 招标明说的项按招标出（正文仿宋、标题黑体 18 磅），fmt 没写的段公司版式照旧（加粗、居中）",
+          code == 0 and d is not None and _style_fonts(d, "Normal")[0] == "仿宋"
+          and h1 is not None and h1.font.size.pt == 18 and h1.font.bold is True
+          and h1.paragraph_format.alignment == WD_ALIGN_PARAGRAPH.CENTER
+          and _style_fonts(d, "Heading 1")[0] == "黑体"
+          and "招标明文排版要求按招标出" in out and "正文字体" in out and "标题一级" in out,
+          f"exit={code} out={out[:240]}")
+    path0 = WORK / "招标A-阴性.docx"
+    code, out = tk("create", path0, "--title", "甲", env=_LE(home))
+    d0 = Document(str(path0)) if path0.is_file() else None
+    check("E107b 不带 --tender-format：公司版式照旧（宋体正文、标题 16 磅），回显不提排版要求",
+          code == 0 and d0 is not None and _style_fonts(d0, "Normal")[0] == "宋体"
+          and d0.styles["Heading 1"].font.size.pt == 16 and "排版要求" not in out,
+          f"exit={code} out={out[:240]}")
+    p3 = _tender_md(None, "无节")
+    path3 = WORK / "招标A-无节.docx"
+    code, out = tk("create", path3, "--title", "甲", "--tender-format", p3, env=_LE(home))
+    check("E107c requirements-format.md 没有「四、明文排版要求」节：没有要求是常态，照常按公司版式出",
+          code == 0 and path3.is_file() and "没有「四、明文排版要求」节" in out
+          and _style_fonts(Document(str(path3)), "Normal")[0] == "宋体",
+          f"exit={code} out={out[:240]}")
+    p4 = _tender_md("【正文】\n| 项目 | 取值 | 依据 | 确定/疑似 |\n|---|---|---|---|\n"
+                    "| 正文字号 | 特别大 | 招标文件（L9） | 确定 |\n", "写法错")
+    path4 = WORK / "招标A-写法错.docx"
+    code, out = tk("create", path4, "--title", "甲", "--tender-format", p4, env=_LE(home))
+    check("E107d 取值写法错：退出码 2、点名行号与写法，前置闸拦下什么都没写",
+          code == 2 and not path4.exists() and "写法" in out and "正文字号" in out,
+          f"exit={code} out={out[:240]}")
+    p5 = _tender_md("【正文】\n| 项目 | 取值 | 依据 | 确定/疑似 |\n|---|---|---|---|\n"
+                    "| 行文风格 | 简洁 | 招标文件（L9） | 确定 |\n", "项目错")
+    path5 = WORK / "招标A-项目错.docx"
+    code, out = tk("create", path5, "--title", "甲", "--tender-format", p5, env=_LE(home))
+    check("E107e 项目名不认识：退出码 2 并列出可登记的项，指路结构要求节",
+          code == 2 and not path5.exists() and "认不出的项目" in out and "可登记的项" in out,
+          f"exit={code} out={out[:240]}")
+
+
+def e108():
+    """优先级语义钉子：招标页边距覆盖公司登记项；--ignore-layout 只关公司版式、招标照常生效；
+    显式 --template 并存时招标不自动套（回显点名自查）；没有登记时招标单独生效；合册同样接。"""
+    home, spec, out, code = _adopt("招标B", _plain_doc("招标B源"))
+    assert code == 0, out
+    tender = _tender_md("【页面】\n| 项目 | 取值 | 依据 | 确定/疑似 |\n|---|---|---|---|\n"
+                        "| 页边距 | 上 2.5、下 2.5、左 3.0、右 3.0 厘米 | 招标文件 格式要求（L88） | 确定 |\n", "页边距")
+    path = WORK / "招标B-节.docx"
+    code, out = tk("create", path, "--title", "甲", "--tender-format", tender, env=_LE(home))
+    s = Document(str(path)).sections[0] if path.is_file() else None
+    check("E108a 招标页边距覆盖公司登记项（登记 2.0 全边距，招标 2.5/3.0 落地）",
+          code == 0 and s is not None and abs(s.top_margin.cm - 2.5) < 0.01
+          and abs(s.left_margin.cm - 3.0) < 0.01 and "页边距" in out,
+          f"exit={code} out={out[:240]}")
+    path = WORK / "招标B-忽略.docx"
+    code, out = tk("create", path, "--title", "甲", "--tender-format", tender, "--ignore-layout", env=_LE(home))
+    s = Document(str(path)).sections[0] if path.is_file() else None
+    check("E108b --ignore-layout 只是不用公司版式：招标明文排版要求照常生效",
+          code == 0 and s is not None and abs(s.left_margin.cm - 3.0) < 0.01 and "照常生效" in out,
+          f"exit={code} out={out[:240]}")
+    base = ROOT / "tender-docx" / "templates" / "base-template.docx"
+    path = WORK / "招标B-模板.docx"
+    code, out = tk("create", path, "--title", "甲", "--tender-format", tender, "--template", str(base), env=_LE(home))
+    s = Document(str(path)).sections[0] if path.is_file() else None
+    check("E108c 显式模板与招标要求并存：招标不自动套（回显点名自查），模板自己的页面设置保留",
+          code == 0 and s is not None and "没有自动套用" in out and abs(s.left_margin.cm - 3.0) > 0.05,
+          f"exit={code} out={out[:240]}")
+    home0 = _lay_home("招标B-无登记")
+    path = WORK / "招标B-无登记.docx"
+    code, out = tk("create", path, "--title", "甲", "--tender-format", tender, env=_LE(home0))
+    s = Document(str(path)).sections[0] if path.is_file() else None
+    check("E108d 没有登记公司版式：招标要求单独生效",
+          code == 0 and s is not None and abs(s.left_margin.cm - 3.0) < 0.01 and "未登记公司版式" in out,
+          f"exit={code} out={out[:240]}")
+    work = _lay_work("招标B-work", home, "# 响应文件：投标文件\n## 目录\n- 目录\n- 项目理解\n",
+                     [("项目理解", [{"text": _LSENT2}])])
+    code, out = tk("assemble", "--work", work, "--tender-format", tender, env=_LE(home))
+    vol = next((work / "body").glob("整本-*.docx"), None)
+    check("E108e 合册接 --tender-format：不崩、回显点名招标项、整本落盘",
+          code == 0 and vol is not None and vol.is_file() and "招标明文排版要求按招标出" in out,
+          f"exit={code} out={out[:240]}")
+
+
+def e109():
+    """format-check：招标要求 ↔ 成品读回逐项对照。按招标出的成品全满足；不按招标出的点名不满足；
+    只读不拦（不满足退出码也是 0、被核对文件字节不动）；--out 是落盘路径不是开关（防呆）。"""
+    import hashlib
+    home, spec, out, code = _adopt("合规", _plain_doc("合规源"))
+    assert code == 0, out
+    tender = _tender_md("【正文】\n| 项目 | 取值 | 依据 | 确定/疑似 |\n|---|---|---|---|\n"
+                        "| 正文字体 | 中文仿宋、西文 Times New Roman | 招标文件 第三章 3.2（L120） | 确定 |\n\n"
+                        "【页面】\n| 项目 | 取值 | 依据 | 确定/疑似 |\n|---|---|---|---|\n"
+                        "| 页边距 | 上 2.5、下 2.5、左 3.0、右 3.0 厘米 | 同上（L88） | 确定 |\n", "合规")
+    # ① 按招标出的成品（带正文段，正文字体读得回）：逐项满足
+    path = WORK / "合规-节.docx"
+    code, out = tk("create", path, "--title", "甲", "--body", body("合规-有正文", [{"text": _LSENT2}]),
+                   "--tender-format", tender, env=_LE(home))
+    assert code == 0, out
+    rpt = WORK / "合规-满足.md"
+    code, out = tk("format-check", "--tender", tender, path, "--out", rpt, env=_LE(home))
+    txt = rpt.read_text(encoding="utf-8") if rpt.is_file() else ""
+    check("E109a 按招标出的成品：逐项满足、对照表落盘、退出码 0",
+          code == 0 and rpt.is_file() and txt.count("| 满足 |") == 2 and "不满足（" not in txt
+          and "满足 2、不满足 0" in txt and "满足" in out,
+          f"exit={code} out={out[:240]}")
+    # ①b 成品没有正文段：正文字体无从核对——行在但取值「未发现」判读不出，不是不满足
+    path_u = WORK / "合规-无正文.docx"
+    code, out = tk("create", path_u, "--title", "甲", "--tender-format", tender, env=_LE(home))
+    assert code == 0, out
+    rpt_u = WORK / "合规-读不出.md"
+    code, out = tk("format-check", "--tender", tender, path_u, "--out", rpt_u, env=_LE(home))
+    txt_u = rpt_u.read_text(encoding="utf-8") if rpt_u.is_file() else ""
+    check("E109b 成品没有可读样本（只有标题）：判「读不出」不是「不满足」，页边距照常比对",
+          code == 0 and "读不出 1" in txt_u and "| 读不出 |" in txt_u and "| 不满足（" not in txt_u
+          and txt_u.count("| 满足 |") == 1,
+          f"exit={code} out={out[:240]}")
+    # ② 不按招标出的成品：点名不满足，仍只读不拦（退出码 0）
+    path2 = WORK / "合规-不符.docx"
+    code, out = tk("create", path2, "--title", "甲", "--body", body("合规-不符正文", [{"text": _LSENT2}]),
+                   env=_LE(home))
+    assert code == 0, out
+    rpt2 = WORK / "合规-不符.md"
+    code, out = tk("format-check", "--tender", tender, path2, "--out", rpt2, env=_LE(home))
+    txt2 = rpt2.read_text(encoding="utf-8") if rpt2.is_file() else ""
+    check("E109c 不按招标出的成品：点名不满足（字号/边距各归各），退出码仍 0、对照表照写",
+          code == 0 and rpt2.is_file() and txt2.count("| 不满足（") == 2
+          and "满足 0、不满足 2" in txt2 and "用户要改才动文件" in txt2,
+          f"exit={code} out={out[:240]}")
+    # ③ 只读：核对前后被核对文件字节不动
+    h0 = hashlib.sha256(path2.read_bytes()).hexdigest()
+    tk("format-check", "--tender", tender, path2, env=_LE(home))
+    check("E109d format-check 只读：核对前后成品字节不动",
+          hashlib.sha256(path2.read_bytes()).hexdigest() == h0, "")
+    # ④ --out 是落盘路径不是开关：落到被读文件上即拒（真机事故 E75 同源），拦下时什么都不做
+    code, out = tk("format-check", "--tender", tender, path2, "--out", path2, env=_LE(home))
+    check("E109e --out 落到被核对的成品上：退出码 2 点破语义，什么都没写",
+          code == 2 and hashlib.sha256(path2.read_bytes()).hexdigest() == h0 and "同一个" in out,
+          f"exit={code} out={out[:240]}")
+    # ⑤ 招标文件没有「四、」节：没有可核对项，明说
+    p5 = _tender_md(None, "合规无节")
+    code, out = tk("format-check", "--tender", p5, path, env=_LE(home))
+    check("E109f 招标文件没有「四、明文排版要求」节：没有可核对项，回显明说",
+          code == 2 and "没有可核对的招标排版要求" in out, f"exit={code} out={out[:240]}")
+
+
+def _colw_doc(name: str, widths_cm) -> Path:
+    """带一张多列表的正文夹具（手打目录＋章标题＋正文段＋表格，表格落在正文区）。
+    等宽传 (3,3,3,3) 这类，占比不一传 (2,6,3,3)。"""
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    d = _doc()
+    sec = d.sections[0]
+    sec.page_width, sec.page_height = Cm(21.0), Cm(29.7)
+    sec.top_margin = sec.bottom_margin = sec.left_margin = sec.right_margin = Cm(2.0)
+    d.add_paragraph("目  录")
+    d.add_paragraph("第一章 项目概述" + "." * 20 + "1")
+    p = d.add_paragraph("第一章 项目概述")
+    p.paragraph_format.page_break_before = True
+    _run_fmt(p.runs[0], "黑体", 16, True)
+    pb = d.add_paragraph(_LSENT2)
+    _run_fmt(pb.runs[0], "仿宋", 12)
+    t = d.add_table(rows=2, cols=len(widths_cm))
+    _tbl_borders_single(t)
+    for r in t.rows:
+        for c in r.cells:
+            for pp in c.paragraphs:
+                pp.alignment = WD_ALIGN_PARAGRAPH.LEFT
+                _run_fmt(pp.add_run("列宽样本"), "宋体", 9)
+    for i, w in enumerate(widths_cm):
+        t.columns[i].width = Cm(w)
+    pt_ = WORK / f"{name}.docx"
+    d.save(str(pt_))
+    return pt_
+
+
+def e110():
+    """layout-read 列宽行（2.6.0 接上）：多列表各列等宽读「均分」——步骤 0 标定（东方证券
+    75/75 张全等宽）是唯一可机器判定的公司习惯；占比不一读「未发现稳定习惯」（奥哲的固定
+    列宽全与招标格式件同源，v1 不采信）；没有多列表不出这一行。"""
+    p = _colw_doc("列宽-均分", (3, 3, 3, 3))
+    code, out = tk("layout-read", p)
+    check("E110a 多列表各列等宽：列宽=均分（确定）",
+          code == 0 and _spec_table(out).get("列宽", "").startswith("均分"),
+          f"exit={code} {out[:220]}")
+    p = _colw_doc("列宽-不一", (2, 6, 3, 3))
+    code, out = tk("layout-read", p)
+    check("E110b 占比不一：列宽=未发现稳定习惯（固定占比 v1 不采信为公司习惯）",
+          code == 0 and _spec_table(out).get("列宽", "") == "未发现稳定习惯",
+          f"exit={code} {out[:220]}")
+    d = _doc()
+    d.add_paragraph(_LSENT2)
+    p = WORK / "列宽-无表.docx"
+    d.save(str(p))
+    code, out = tk("layout-read", p)
+    check("E110c 没有多列表：不出列宽这一行（读出什么报什么）",
+          code == 0 and "列宽" not in _spec_table(out), f"exit={code} {out[:220]}")
+
+
+def e111():
+    """列宽登记与修订：登记回显生效清单点名「均分」、「还没接上」不再有表格列宽；--set 修订
+    收「均分」、写法错拒收并给写法样例；「未发现稳定习惯」回内置（生效清单不点名列宽）。"""
+    home, spec, out, code = _adopt("列宽A", _colw_doc("列宽A源", (3, 3, 3, 3)))
+    check("E111a 列宽登记：生效清单含「表格列宽（均分…）」，还没接上清单不再有表格列宽",
+          code == 0 and "表格列宽（均分" in out and "列宽仍由引擎按内容分配" not in out,
+          f"exit={code} out={out[:300]}")
+    home2, spec2, out2, code2 = _adopt("列宽B", _colw_doc("列宽B源", (2, 6, 3, 3)), "列宽=均分")
+    check("E111b --set 对话修订「列宽=均分」：占比不一的源也按修订登记并生效",
+          code2 == 0 and "对话修订已记入：列宽" in out2 and "表格列宽（均分" in out2,
+          f"exit={code2} out={out2[:300]}")
+    home3, spec3, out3, code3 = _adopt("列宽E", _colw_doc("列宽E源", (2, 6, 3, 3)), "列宽=按内容分配")
+    check("E111c 列宽写法错：拒收（退出码 2）并给写法样例（「均分」／「未发现稳定习惯」）",
+          code3 == 2 and "均分" in out3 and "未发现稳定习惯" in out3,
+          f"exit={code3} out={out3[:300]}")
+    home4, spec4, out4, code4 = _adopt("列宽F", _colw_doc("列宽F源", (2, 6, 3, 3)), "列宽=未发现稳定习惯")
+    check("E111d 「未发现稳定习惯」= 回内置：生效清单不点名列宽（按内容分配，行为与登记前一致）",
+          code4 == 0 and "表格列宽" not in out4,
+          f"exit={code4} out={out4[:300]}")
+
+
+def e112():
+    """列宽应用与往返：登记「均分」后自建表各列等宽（内容分配让位）；按登记版式出的样张读回
+    列宽行与登记一致（E90 同口径的往返）；「未发现稳定习惯」回内置按内容分配（阴性对照）。"""
+    home, spec, out, code = _adopt("列宽C", _colw_doc("列宽C源", (3, 3, 3, 3)))
+    assert code == 0, out
+    blocks = [{"text": _LSENT2},
+              {"type": "table", "caption": "表 1-1　人员配置表", "header": ["岗位", "职责说明"],
+               "rows": [["项目经理", "总体负责项目交付与质量把控，" + _LSENT]]},
+              {"text": _LSENT2}]
+    work = _lay_work("列宽C", home, "# 响应文件：投标文件\n## 目录\n- 目录\n- 项目理解\n",
+                     [("项目理解", blocks)])
+    code, out = tk("assemble", "--work", work, env=_LE(home))
+    vol = next((work / "body").glob("整本-*.docx"))
+    tbl = Document(str(vol)).tables[0]._tbl
+    cw = [int(g.get(qn("w:w"))) for g in tbl.find(qn("w:tblGrid")).findall(qn("w:gridCol"))]
+    check("E112a 登记「均分」后自建表各列等宽（长内容列不再按内容分配加宽）",
+          code == 0 and max(cw) - min(cw) <= sum(cw) * 0.02, f"exit={code} cols={cw} out={out[:220]}")
+    code, out = tk("layout-read", vol, env=_LE(home))
+    check("E112b 往返：按登记版式出的样张读回，列宽行=均分与登记一致",
+          code == 0 and _spec_table(out).get("列宽", "").startswith("均分"), f"exit={code} {out[:220]}")
+    home2, spec2, out2, code2 = _adopt("列宽D", _colw_doc("列宽D源", (3, 3, 3, 3)), "列宽=未发现稳定习惯")
+    assert code2 == 0, out2
+    work2 = _lay_work("列宽D", home2, "# 响应文件：投标文件\n## 目录\n- 目录\n- 项目理解\n",
+                      [("项目理解", blocks)])
+    code, out = tk("assemble", "--work", work2, env=_LE(home2))
+    vol2 = next((work2 / "body").glob("整本-*.docx"))
+    tbl2 = Document(str(vol2)).tables[0]._tbl
+    cw2 = [int(g.get(qn("w:w"))) for g in tbl2.find(qn("w:tblGrid")).findall(qn("w:gridCol"))]
+    check("E112c 「未发现稳定习惯」回内置：长内容列按内容分配变宽（阴性对照）",
+          code == 0 and cw2[1] > cw2[0], f"exit={code} cols={cw2} out={out[:220]}")
+
+
 if __name__ == "__main__":
     for name, fn in (("E01", e01), ("E02", e02), ("E03", e03), ("E04", e04), ("E05", e05), ("E06", e06),
                      ("E07", e07), ("E08", e08), ("E09", e09), ("E10", e10), ("E11", e11), ("E12", e12),
@@ -4573,7 +4865,9 @@ if __name__ == "__main__":
                      ("E93", e93), ("E94", e94), ("E95", e95), ("E96", e96),
                      ("E97", e97), ("E98", e98), ("E99", e99),
                      ("E100", e100), ("E101", e101), ("E102", e102), ("E103", e103), ("E104", e104),
-                     ("E105", e105), ("E106", e106)):
+                     ("E105", e105), ("E106", e106),
+                     ("E107", e107), ("E108", e108), ("E109", e109),
+                     ("E110", e110), ("E111", e111), ("E112", e112)):
         run(name, fn)
     print(f"\n{len(PASS)} 通过 / {len(FAIL)} 失败")
     for f_ in FAIL:

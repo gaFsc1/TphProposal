@@ -13,7 +13,7 @@ examples_en:
   - "Write the bid based on this tender document"
   - "Analyze this tender document and tell me how to structure our response"
   - "Check my bid document for anything missing"
-version: 2.5.0
+version: 2.6.0
 author: 灵燕智能
 ---
 
@@ -74,7 +74,7 @@ tender-review（评审台）、tender-docx（合册交付）、tender-sanitize�
 | 第六步 全局校验 | tender-writing | 承诺对账 + 查重 + 残留扫描 + 招标格式件表格比对；跑完**直接进第七步合册**（不问「合册还是先补齐」；红线 8 的格式件比对不过须先修复） | G6 |
 | 第七步 合册整本 | tender-docx | 自动编号 + 目录实测页码 + 整本检查（只读，结果随收尾交给用户） | — |
 | 单独检查一份 Word | tender-docx | 只要检查不要写作：给一份或几份 Word，出文字结论 + 一张表（不改被检查的文件，用户说修才动） | — |
-| 公司版式 | tender-docx | 给一份 Word 版历史标书，把它的版式读成规格表（字体字号行距、页面、表格、目录、封面）交给用户确认，点头后登记为公司版式——之后建节、合册自动按它出；改版式走对话修订 | — |
+| 公司版式 | tender-docx | 给一份 Word 版历史标书，把它的版式读成规格表（字体字号行距、页面、表格、目录、封面）交给用户确认，点头后登记为公司版式——之后建节、合册自动按它出；招标明文排版要求自动优先；改版式走对话修订 | — |
 | 清除文档痕迹 | tender-sanitize | 递交前脱敏：给 Word/PDF 体检出属性痕迹清单（作者、单位、工具痕迹），清理出副本（原件与正文都不动），复核回执 | — |
 | 确认面构建与服务 | tender-review | 分析报告 / 评审台 / 写作进度三页面 | 各门交付 |
 
