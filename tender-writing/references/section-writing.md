@@ -18,11 +18,12 @@ python3 tender-docx/scripts/docx_toolkit.py read     "<节.docx>"
 python3 tender-docx/scripts/docx_toolkit.py revise   "<节.docx>" --para P3 --mode replace --find 旧 --text 新
 python3 tender-docx/scripts/docx_toolkit.py revise   "<节.docx>" --cell T1R2C3 --text "填入值"   # 表格格子填空；插行配 --mode insert_after
 python3 tender-docx/scripts/docx_toolkit.py comment  "<节.docx>" --para P5 --text "待办：…"   # 表格格子用 --cell T1R2C3
-python3 tender-docx/scripts/docx_toolkit.py image    "<节.docx>" --img <图片文件> [--after-para P2] [--caption "图3-1 ××说明"]
+python3 tender-docx/scripts/docx_toolkit.py image    "<节.docx>" --img <图片文件> [--after-para P2] [--size full|half|small] [--caption "××说明"]
 python3 tender-docx/scripts/docx_toolkit.py image-scan   --docx "<节.docx>"   # 贴图后核方向：缩略图网格人眼扫一遍，错向记序号
 python3 tender-docx/scripts/docx_toolkit.py image-rotate --docx "<节.docx>" --index 2 --deg 90   # 按序号旋转（extent 自动按新比例重算）
 python3 tender-docx/scripts/docx_toolkit.py render-page <扫描件.pdf> 3 -o page3.png   # PDF 页转图（证书扫描件贴图用；多页 --pages 3-7）
-python3 tender-docx/scripts/docx_toolkit.py diagram gantt.png --kind gantt --spec gantt.json   # 甘特/分层真图，spec 字段见 --help
+python3 tender-docx/scripts/docx_toolkit.py diagram 流程.png --kind flow --spec 流程.json   # 真图：甘特/分层/流程/泳道/矩阵/数据——模型只填 spec JSON，工具脚本自动选
+python3 tender-docx/scripts/docx_toolkit.py figure-style --out work/图样式.css   # 手写网页截图出图时内联这份 CSS 变量（字体跟整本一致）
 ```
 
 （body 块的 style / 合并格 / 列宽写法见下方「推理撰写」。）
@@ -199,15 +200,20 @@ python3 tender-docx/scripts/docx_toolkit.py diagram gantt.png --kind gantt --spe
   字号紧凑边距；**宽表节（如 12 列资信/团队表）建节加 `--landscape` 出横版页**，
   合册自动做横版区段且页码连续。**招标格式件里的原表不走本引擎**——用 copy-from
   保真拷贝（合并格/样张逐字节保真），本引擎只服务自建表。
-- **图示按指引图示列的计划产出**：分层/甘特类图示按**真图阶梯**出图——
-  ① `diagram` 出真图 PNG（matplotlib 基线，spec 格式见脚本 --help）→
-  ② 环境无 matplotlib/中文字体但有浏览器/截图类工具时，写 HTML/SVG 渲染成
-  PNG 再 `image` 插入 → ③ 都不可用回落表格表达（层级列+职责列、任务×周次、
-  里程碑行 ◆，并在批注或收尾说明）；AI 生图仅限装饰位且须批注声明，
-  数据图/架构图禁用；
+- **图示按指引图示列的计划产出**：图示按**真图阶梯**出图——
+  ① `diagram` 出真图 PNG（甘特/分层/流程/泳道/矩阵/数据六类；模型只填统一 spec JSON、
+  **工具由脚本自动选**——流程走 mermaid 自动排版、缺了降级 matplotlib 简版；spec 错了
+  脚本退出码 2 并点名哪个节点，照改重跑；规模太大纸上放不下会请拆成两张分图，细则
+  见 @tender-docx/references/figures.md）→
+  ② 整页架构图这类天花板形态写 HTML/SVG（先 `figure-style` 出 CSS 变量内联，字体跟
+  整本一致）用宿主的浏览器/截图工具截成 PNG 再 `image` 插入 →
+  ③ 都不可用回落表格表达（层级列+职责列、任务×周次、里程碑行 ◆，并在批注或收尾说明）；
+  AI 生图仅限装饰位且须批注声明，数据图/架构图禁用；
   纯叙述内容不配图（加图不加分），承诺函/函件类格式节禁配；多图插同一段之后
   时按**倒序发指令**（后插的落在前面，倒序发正序成）；图题注用 `image --caption`
-  （自动居中 9pt 题注段），不手写题注块再后处理；走 `--caption` 时 spec 的
+  （自动居中 9pt 题注段），**题注不手写「图X-Y」前缀——编号在合册时机械编**
+  （assemble 加 `--number-figures`），正文交叉引用写「见图1-1」，收尾按 inspect
+  的对账点名改（悬空引用/没人引用的图题都会点名）；走 `--caption` 时 spec 的
   `title` 留空（图内已画标题再配同名题注会页面上出现两次）；
 - 承诺类数字（工期/人员/服务/报价口径）只引「关键事实与承诺」清单值；
 - 企业事实优先用指引缺口列的【资料】命中事实（数字照抄）；拟投入承诺不是现状

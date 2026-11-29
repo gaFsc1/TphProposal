@@ -2,7 +2,7 @@
 name: tender-analysis
 display_name: 灵燕标书·解析分析
 display_name_en: Bid Analysis (Parse & Outline)
-description: "分析招标文件：解析全文、提取要点与登记表、全扫废标条款、梳理评分办法与资格门槛、登记澄清清单、规划响应文件与投标目录。适用于：分析标书、解读招标文件、查废标风险、梳理评分办法、资格门槛、投标目录、要点提取、投标要准备哪些材料。用户要写整本标书时由入口技能路由到本技能做前置分析。"
+description: "分析招标文件：解析全文、提取要点与登记表、全扫废标条款、梳理评分办法与资格门槛、登记澄清清单、规划响应文件与投标目录。适用于：分析标书、解读招标文件、查废标风险、梳理评分办法、资格门槛、投标目录、要点提取、投标要准备哪些材料，公司资料库入库与检索——把历史标书、公司资料存进资料库（脱敏副本），按投标主体检索素材供写标书复用。用户要写整本标书时由入口技能路由到本技能做前置分析。"
 description_zh: "标书分析环节：只分析不写正文——废标条款全扫、评分办法与资格门槛成表、澄清清单逐条带出处、响应文件与投标目录成形，分析结论可被写作环节直接承接。"
 description_en: "Tender analysis stage: parse the full tender document, extract key points into registry tables, scan all disqualification clauses, map scoring criteria and eligibility thresholds, register clarifications with provenance, and plan response volumes and the bid outline. Analysis only — no body writing."
 examples_zh:
@@ -13,7 +13,7 @@ examples_en:
   - "Analyze this tender document and list the disqualification risks"
   - "Turn the scoring criteria and eligibility thresholds into tables"
   - "Plan the bid response outline for this project"
-version: 2.6.0
+version: 2.7.1
 author: 灵燕智能
 ---
 

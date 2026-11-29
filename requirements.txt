@@ -8,6 +8,8 @@ pypdf>=5.0
 
 # 可选：docx_toolkit 的 diagram 子命令真图输出（缺省改走宿主渲染 HTML 截图）
 # matplotlib
+# 可选：diagram 流程图的 mermaid 自动排版（缺了降级 matplotlib 简版；锁版本——0.11 改过 API）
+# mermaidx==0.11.3
 
 # 可选：仓库维护（listing/self_check.py 的 token 闸 tiktoken 实测优先，缺省按 cjk×1.55 估算兜底）
 # tiktoken

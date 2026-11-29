@@ -1,0 +1,314 @@
+#!/usr/bin/env python3
+r"""chain_smoke.py — 写作主链路电池（C 批）：按入口 SKILL.md 规定的动作序列把整条链真跑一遍。
+
+测的是「交接面」——不是单条命令的行为（那是 engine_smoke 的事），而是「按文档规定的
+顺序把整条链跑下来，下游读得上游」：解析产物 → 来源确认 → 门闸顺序（目录未建禁合册、
+面板未首开禁写节）→ copy-from 行号交接 → 承诺对账 → 合册（指纹/明文排版要求）→
+目录页码实测 → 整本检查 → 脱敏 → 评审台服务起停 → 整本指纹对账。
+
+模型产出的语义件（登记表/目录树/指引/承诺清单）由 chain_fixture 出合格基线
+（真机=模型写，电池=夹具顶上，同 evals 台架共用）；其余每步走真实命令行
+（同模型使用方式）。发版前随 engine_smoke 一起跑；增删环节交接面时先补这里。
+
+C01 解析产物落在约定位置                C02 上游缺失即停（目录未建禁合册）
+C03 写节闸：面板未首开拒写              C04 首开进度面板（第五步首动作）
+C05 闸后建节放行                        C06 格式件 copy-from 正路 + 单节自查
+C07 其余格式件节（合并格填空/方框）     C08 自建节（明文排版要求 + 报价表）
+C09 全局校验（承诺对账 + JSON 落盘）    C10 承诺值漏落被拦（红线 1 事后闸）
+C11 合册（指纹落盘）                    C12 整本读回（明文排版生效/内容齐/编号）
+C13 目录页码实测（缺 LibreOffice 优雅跳过，本机有则断言实测页码）
+C14 明文排版对照（format-check 只读）   C15 整本检查零发现
+C16 脱敏交接（保存即无痕 + 清理副本）   C17 评审台刷新 + 服务起停（交付前必停）
+C18 整本被手工改 → 检查点名（指纹对账跨环节成立）
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+import zipfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import chain_fixture as fx  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+TK = [sys.executable, "-B", str(ROOT / "tender-docx" / "scripts" / "docx_toolkit.py")]
+CW = [sys.executable, "-B", str(ROOT / "tender-writing" / "scripts" / "check_writing.py")]
+BR = [sys.executable, "-B", str(ROOT / "tender-review" / "scripts" / "build_review.py")]
+SV = [sys.executable, "-B", str(ROOT / "tender-review" / "scripts" / "serve_review.py")]
+SP = [sys.executable, "-B", str(ROOT / "tender-sanitize" / "scripts" / "strip_metadata.py")]
+
+PASS, FAIL = [], []
+WORK = Path(tempfile.mkdtemp(prefix="chain-smoke-"))
+NO_LAYOUT = WORK / "版式登记"   # 版式/资料登记目录的隔离值：不读本机真实登记（与 engine_smoke 同口径）
+NO_MATERIAL = WORK / "资料库"
+
+
+def check(name, cond, detail=""):
+    (PASS if cond else FAIL).append(f"{name}{(' — ' + detail) if detail and not cond else ''}")
+
+
+def _env():
+    return dict(os.environ, PYTHONDONTWRITEBYTECODE="1",
+                TENDER_LAYOUT_HOME=str(NO_LAYOUT), TENDER_MATERIAL_HOME=str(NO_MATERIAL))
+
+
+def _run(cmd, *a):
+    r = subprocess.run(cmd + [str(x) for x in a], capture_output=True, text=True,
+                       errors="replace", env=_env())
+    return r.returncode, (r.stdout + r.stderr).strip()
+
+
+def tk(*a):
+    return _run(TK, *a)
+
+
+def cw(*a):
+    return _run(CW, *a)
+
+
+def body(name, blocks) -> Path:
+    p = WORK / f"{name}.json"
+    p.write_text(json.dumps(blocks, ensure_ascii=False), encoding="utf-8")
+    return p
+
+
+def get(url):
+    """环回请求不走系统代理（Windows 兼容清单口径）。"""
+    op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with op.open(url, timeout=5) as r:
+        return r.read().decode("utf-8"), r.status
+
+
+def rezip_add_para(docx_path: Path, text: str) -> None:
+    """把整本 docx 重写 zip 并在正文尾部追加一段（模拟用户拿到整本后手工改动）。"""
+    with zipfile.ZipFile(docx_path) as z:
+        items = [(i.filename, z.read(i.filename)) for i in z.infolist()]
+    with zipfile.ZipFile(docx_path, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in items:
+            if name == "word/document.xml":
+                data = data.decode("utf-8").replace(
+                    "</w:body>", f"<w:p><w:r><w:t>{text}</w:t></w:r></w:p></w:body>").encode("utf-8")
+            z.writestr(name, data)
+
+
+def main() -> int:
+    base = WORK / "w-chain"
+    s = fx.seed_parse(base)
+    work, tender, parse = s["work"], s["tender"], s["parse"]
+
+    # ---- C01 解析产物落在约定位置（work/parse/<文件名>/ 四件套）----
+    arts = ["招标文件.md", "招标文件.outline.json", "招标文件.meta.json", "招标文件.elements.json"]
+    check("C01 解析产物四件套落在 parse/<文件名>/", all((parse / a).is_file() for a in arts),
+          str(sorted(p.name for p in parse.iterdir())))
+    check("C01b 解析 md 带项目名称标签行", fx.PROJECT in fx.read_parsed_md(work, tender))
+    sources = json.loads((work / "parse" / "sources.json").read_text(encoding="utf-8"))
+    check("C01c 来源确认单主文件正确", sources.get("main") == "招标文件.docx")
+
+    # ---- C02 上游缺失即停：目录树没写就合册（步序锁定）----
+    code, out = tk("assemble", "--work", work)
+    check("C02 目录未建禁合册（点破先完成目录树）",
+          code == 1 and "目录文件不存在" in out, f"exit={code} out={out[:200]}")
+
+    # ---- C03 写节闸两段：评审台未建 → 先补 G3；评审台在、面板未首开 → 给首开命令 ----
+    code, out = tk("create", work / "body" / "封面.docx", "--title", "封面")
+    check("C03 评审台未建禁建节（退出码 2、指回 G3 不抛栈）",
+          code == 2 and "[写节被拦]" in out and "评审台未首建" in out and "Traceback" not in out,
+          f"exit={code} out={out[:200]}")
+    (work / "review" / "评审台.html").write_text("<html></html>", encoding="utf-8")
+    code, out = tk("create", work / "body" / "封面.docx", "--title", "封面")
+    check("C03b 评审台在、面板未首开：给首开命令", code == 2 and "--open-progress" in out,
+          f"exit={code} out={out[:200]}")
+    (work / "review" / "评审台.html").unlink()  # 撤掉假评审台，让 C04 走真构建
+
+    # ---- （夹具顶上模型语义产物）----
+    fx.seed_artifacts(s)
+
+    # ---- C04 首开进度面板（第五步首动作：build_review --open-progress）----
+    code, out = _run(BR, "--work", work, "--open-progress")
+    check("C04 首开面板落评审台/首开标记/面板链接回显",
+          code == 0 and (work / "review" / "评审台.html").is_file()
+          and (work / "review" / ".progress-opened").is_file() and "面板" in out,
+          f"exit={code} out={out[:200]}")
+
+    # ---- C05 闸后建节放行（封面）----
+    code, out = tk("create", work / "body" / "封面.docx", "--title", "封面", "--body",
+                   body("b-cover", [{"text": fx.PROJECT, "style": "cover-title"},
+                                    {"text": f"投标人：{fx.VENDOR}", "style": "cover-sub"}]))
+    check("C05 面板首开后建节放行", code == 0 and (work / "body" / "封面.docx").is_file(),
+          f"exit={code} out={out[:200]}")
+
+    # ---- C06 格式件 copy-from 正路：评分索引表（拷原件→填页码→插行→单节自查）----
+    r1, r2 = s["ranges"]["评分"]
+    sec = work / "body" / "评分索引表.docx"
+    code, out = tk("create", sec, "--title", "评分索引表", "--body",
+                   body("b-score", [{"text": "本表按评审细则逐项标注响应位置。"}]))
+    check("C06a 建节", code == 0, out[:200])
+    code, out = tk("copy-from", tender, sec, "--lines", f"L{r1}-L{r2}", "--parse", parse)
+    check("C06b 按动态行号拷入格式件", code == 0 and "已拷贝" in out, f"exit={code} out={out[:200]}")
+    fills = [("T1R3C2", "技术方案"), ("T1R3C3", "5")]
+    codes = [tk("revise", sec, "--cell", c, "--text", t)[0] for c, t in fills]
+    codes.append(tk("revise", sec, "--cell", "T1R3C1", "--mode", "insert_after")[0])
+    codes += [tk("revise", sec, "--cell", c, "--text", t)[0]
+              for c, t in (("T1R4C1", "2"), ("T1R4C2", "服务方案"), ("T1R4C3", "9"))]
+    check("C06c 格式件只填不改（填空/插行全放行）", all(c == 0 for c in codes), str(codes))
+    code, out = cw("--work", work, "--section", sec)
+    check("C06d 拷原件填空的节通过单节自查", code == 0 and "[校验通过]" in out,
+          f"exit={code} out={out[:300]}")
+
+    # ---- C07 其余格式件节：其他资信资料（合并格填空）、授权委托书（方框）----
+    r1, r2 = s["ranges"]["资信"]
+    sec2 = work / "body" / "其他资信资料.docx"
+    ok = tk("create", sec2, "--title", "其他资信资料")[0] == 0 \
+        and tk("copy-from", tender, sec2, "--lines", f"L{r1}-L{r2}", "--parse", parse)[0] == 0 \
+        and tk("revise", sec2, "--cell", "T1R1C2", "--text", fx.VENDOR)[0] == 0 \
+        and tk("revise", sec2, "--cell", "T1R2C3", "--text", "91440300MA0000000X")[0] == 0 \
+        and tk("revise", sec2, "--cell", "T1R3C3", "--text", "共 12 人")[0] == 0
+    r1, r2 = s["ranges"]["授权"]
+    sec3 = work / "body" / "授权委托书.docx"
+    ok = ok and tk("create", sec3, "--title", "授权委托书")[0] == 0 \
+        and tk("copy-from", tender, sec3, "--lines", f"L{r1}-L{r2}", "--parse", parse)[0] == 0
+    check("C07 合并格填空与方框拷贝全链通过", ok)
+    code, out = cw("--work", work, "--section", sec2)
+    check("C07b 其他资信资料单节自查通过", code == 0 and "[校验通过]" in out,
+          f"exit={code} out={out[:300]}")
+
+    # ---- C08 自建节（技术方案）：明文排版要求接线 + 承诺数字 + 报价表 ----
+    code, out = tk("create", work / "body" / "技术方案.docx", "--title", "技术方案",
+                   "--tender-format", s["reqfmt"],
+                   "--body", body("b-tech", [
+                       {"text": "本项目工期为 90 日历天，自合同签订之日起算，投入项目团队 12 人，"
+                                "覆盖数据标注、质检校验与交付验收全过程。"},
+                       {"text": "投标报价 1980000 元（含税），包含数据标注服务与实施与验收服务两部分"
+                                "费用，报价明细如下表所示。"},
+                       {"text": "实施计划", "style": "h2"},
+                       {"text": "项目按三个阶段推进：准备阶段完成数据规范对接与标注规范评审，标注阶段"
+                                "完成批量标注与双人交叉质检，验收阶段配合采购人完成成果验收。"},
+                       {"type": "table", "caption": "报价一览表",
+                        "header": ["项目", "单价", "数量", "合价"],
+                        "rows": [["数据标注服务", "900 元", "2000", "1800000 元"],
+                                 ["实施与验收服务", "180000 元", "1", "180000 元"],
+                                 ["合计", "—", "—", "1980000 元"]]}]))
+    check("C08 自建节带明文排版要求通过", code == 0, f"exit={code} out={out[:300]}")
+
+    # ---- C09 全局校验（第六步）：承诺对账 + 查重 + 格式件比对 + JSON 落盘 ----
+    code, out = cw("--work", work)
+    check("C09 全局校验通过", code == 0 and "[校验通过]" in out, f"exit={code} out={out[:500]}")
+    code, out = cw("--work", work, "--json", work / "review" / "check-result.json")
+    j = json.loads((work / "review" / "check-result.json").read_text(encoding="utf-8")) \
+        if (work / "review" / "check-result.json").is_file() else {}
+    check("C09b 校验结果 JSON 落盘（进度面板读它）",
+          code == 0 and bool(j), f"exit={code} keys={list(j)[:6] if isinstance(j, dict) else type(j)}")
+
+    # ---- C10 承诺值漏落被拦（红线 1 的事后闸：清单值没落进任何正文）----
+    promise = work / "body" / "关键事实与承诺.md"
+    orig = promise.read_text(encoding="utf-8")
+    promise.write_text(orig.replace("90 日历天", "120 日历天"), encoding="utf-8")
+    code, out = cw("--work", work)
+    check("C10 承诺值没落进正文被拦下（退出码 1、点名事项）",
+          code == 1 and "承诺值未落进任何正文" in out, f"exit={code} out={out[:400]}")
+    promise.write_text(orig, encoding="utf-8")
+    code, out = cw("--work", work)
+    check("C10b 恢复清单后校验回到通过", code == 0, f"exit={code} out={out[:300]}")
+
+    # ---- C11 合册（第七步）：整本 + 指纹落盘 ----
+    code, out = tk("assemble", "--work", work, "--tender-format", s["reqfmt"])
+    book = next(iter((work / "body").glob("整本-*.docx")), None)
+    fp = next(iter((work / "body").glob("整本-*.docx.fingerprint.json")), None)
+    check("C11 合册产整本并落指纹", code == 0 and book is not None and fp is not None,
+          f"exit={code} out={out[:300]}")
+
+    # ---- C12 整本读回：明文排版生效、内容齐、章编号 ----
+    if book is not None:
+        from docx import Document
+        d = Document(str(book))
+        h1 = d.styles["Heading 1"]
+        ea = h1.element.rPr.rFonts.get("{http://schemas.openxmlformats.org/wordprocessingml/2006/main}eastAsia") \
+            if (h1.element.rPr is not None and h1.element.rPr.rFonts is not None) else None
+        text = "\n".join(p.text for p in d.paragraphs)
+        check("C12a 明文排版要求生效（标题一级黑体 18 磅）",
+              ea == "黑体" and h1.font.size is not None and h1.font.size.pt == 18,
+              f"ea={ea} size={h1.font.size}")
+        check("C12b 整本含全部节内容", "评分索引表" in text and "技术方案" in text
+              and fx.PROJECT in text, text[:200])
+        check("C12c 章编号由合册生成（前置区不编号，正文第一章起）",
+              "第一章" in text and "第四章" in text, text[:200])
+
+    # ---- C13 目录页码实测（LibreOffice；缺了优雅跳过——本机有则断言实测页码）----
+    map_path = WORK / "toc-map.json"
+    code, out = tk("toc-pages", book, "--map", map_path) if book is not None else (1, "无整本")
+    entries = json.loads(map_path.read_text(encoding="utf-8")) if map_path.is_file() else {}
+    if entries:
+        ok = all(isinstance(v, int) and v >= 1 for v in entries.values())
+        check("C13 目录页码实测落图（标题→页码映射全为正整数）", ok and len(entries) >= 2,
+              str(dict(list(entries.items())[:4])))
+    else:
+        check("C13 目录页码实测（缺 LibreOffice 记失败不跳过）", False, f"exit={code} out={out[:200]}")
+
+    # ---- C14 明文排版对照（format-check 只读不拦）：招标明说的项没有一项不满足、一项读不出 ----
+    code, out = tk("format-check", book, "--tender", s["reqfmt"]) if book is not None else (1, "无整本")
+    check("C14 明文排版对照全满足（不满足 0、读不出 0）",
+          code == 0 and "不满足 0" in out and "读不出 0" in out, f"exit={code} out={out[:400]}")
+
+    # ---- C15 整本检查零发现（只读；金额验算/版式/占位全过）----
+    code, out = tk("inspect", "--work", work) if book is not None else (1, "无整本")
+    check("C15 整本检查零发现", code == 0 and "未发现" in out, f"exit={code} out={out[:500]}")
+
+    # ---- C16 脱敏交接：引擎保存即无痕（core/app/custom/缩略图零残留），只剩 rsid 类
+    #      低危——rsid 本来就归 tender-sanitize 管（分工见 AGENTS.md）；清理副本复扫零痕迹 ----
+    code, out = _run(SP, "--check", book) if book is not None else (1, "无整本")
+    check("C16a 整本体检只剩 rsid 类低危（元数据已清零）",
+          code == 1 and "rsid" in out and "作者" not in out and "公司" not in out,
+          f"exit={code} out={out[:300]}")
+    outdir = work / "导出"
+    code, out = _run(SP, book, "-o", outdir) if book is not None else (1, "无整本")
+    cleaned = next(iter(outdir.glob("*_cleaned.docx")), None) if outdir.is_dir() else None
+    check("C16b 脱敏副本落盘", code == 0 and cleaned is not None,
+          f"exit={code} out={out[:300]} files={sorted(p.name for p in outdir.iterdir()) if outdir.is_dir() else '无'}")
+    code, out = _run(SP, "--check", cleaned) if cleaned is not None else (1, "无副本")
+    check("C16c 副本复扫零痕迹", code == 0, f"exit={code} out={out[:300]}")
+
+    # ---- C17 评审台刷新 + 服务起停（交付前必停服务）----
+    code, out = _run(BR, "--work", work, "--pages", "all")
+    check("C17a 写作完成后评审台刷新", code == 0, f"exit={code} out={out[:200]}")
+    proc = subprocess.Popen(SV + ["--work", str(work), "--idle-timeout", "0"],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        sj = work / "review" / "serve.json"
+        base_url = None
+        for _ in range(40):
+            if sj.is_file():
+                meta = json.loads(sj.read_text(encoding="utf-8"))
+                base_url = f"http://127.0.0.1:{meta['port']}/{meta['token']}/"
+                break
+            time.sleep(0.25)
+        check("C17b 服务起、探活拿指纹", bool(base_url)
+              and len(json.loads(get(base_url + "healthz")[0]).get("fp", "")) == 16,
+              "serve.json 未出现" if not base_url else "healthz 无指纹")
+        code, out = _run(SV, "--work", work, "--stop")
+        time.sleep(0.5)
+        check("C17c 收尾停服（serve.json 清掉）", code == 0 and not sj.is_file(),
+              f"exit={code} exists={sj.is_file()}")
+    finally:
+        if proc.poll() is None:
+            proc.terminate()
+
+    # ---- C18 整本被手工改 → 检查点名（指纹对账跨环节成立）----
+    if book is not None:
+        rezip_add_para(book, "手工追加：交付前改动的一行。")
+        code, out = tk("inspect", "--work", work)
+        check("C18 整本被手工改被检查点名（退出码 0 只读不拦）",
+              code == 0 and "手工" in out, f"exit={code} out={out[:400]}")
+
+    print(f"\n=== chain_smoke：PASS {len(PASS)} / FAIL {len(FAIL)}（工作区 {WORK}）===")
+    for f in FAIL:
+        print("  ✗", f)
+    return 1 if FAIL else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -3,7 +3,7 @@
 「灵燕标书写作套件」开源仓库：一个把招标文件写成可递交投标文件 Word 的 Agent Skill
 （六技能套件），Python 3.10+，纯本地运行（所有脚本零网络请求）。
 运行依赖见 `requirements.txt`（`python-docx pypdfium2 docxcompose Pillow pypdf`）；`tiktoken`/`PyYAML`
-只给 self_check 用（缺省有零依赖兜底），`matplotlib` 只给甘特/架构真图用（无则降级出图），
+只给 self_check 用（缺省有零依赖兜底），`matplotlib` 只给 diagram 真图用（甘特/分层/流程/泳道/矩阵/数据，无则降级出图），`mermaidx==0.11.3`（锁版本）只给流程图的 mermaid 自动排版（缺了降级 matplotlib 简版），
 `pypdf` 只给文档脱敏清 PDF 属性用（docx 清理纯标准库）。
 本机验收另需 LibreOffice（`soffice`）：目录实测页码靠它，电池里自动转换的回归用例也要它
 （E24/E29/E34/E63/E76h，缺了记失败不跳过）；`.doc` 的转换本身不是硬依赖（见「`.doc` 通道」）。
@@ -24,7 +24,25 @@
   跨平台零第三方依赖，守 Windows 探活/关停语义）、`sanitize_smoke.py`（文档脱敏引擎电池
   S01–S19，零第三方依赖合成夹具；PDF 用例缺 pypdf 记失败不跳过；S11 断言 strip_metadata
   的 `_find_soffice` 与 docx_toolkit 同口径）、`material_smoke.py`（公司资料库电池
-  M01–M12；登记目录一律指临时目录，真机登记目录不进电池）
+  M01–M12；登记目录一律指临时目录，真机登记目录不进电池）、`chain_smoke.py`（写作主链路
+  电池 C 批：按入口 SKILL.md 动作序列把 parse→建节→校验→合册→检查→脱敏→服务收尾真跑
+  一遍，测交接面不测单命令；模型语义产物由 `chain_fixture.py` 出合格基线，两脚本零模型、
+  全虚构主体）、`chain_fixture.py`（链路电池与 evals 台架共用的合成夹具：造招标文件＋造
+  G1–G5 语义产物工作区；copy-from 行号从解析 md 动态定位，不写死）
+- `evals/` — 技能行为评测（测行为不测代码）：`evals.json` 两批用例（入库）——触发正/负例
+  （T/N，发版闸项，单轮无工具判路由）与纪律场景（D 批，发版闸项：预置工作区让模型真干活，
+  机械断言产物状态——G4/G5 停轮、格式件只拷不改、承诺数字不编造，2026-11-29 三条全绿）；
+  无头宿主＝`zcode_host.py`（app-server 协议客户端，按会话 setModel 到 gpt-flash——CLI
+  `-p` 锁定登录计划默认模型 deepseek-flash，其思考回放与中转端点的 `reasoning_text` 契约
+  不匹配，长工具循环确定性 400；GLM-5.3-Flash 在桌面侧火山通道、CLI 注册表没有；协议形状
+  钉在 zcode_host docstring，宿主 app 升级后按探针路径重钉）；`run_evals.py` 台架判分全
+  机械（正例=技能名命中、负例=六技能名零出现；坐实的触发缺陷用例内 `waived` 豁免留痕、
+  修后删字段；真跑留痕落 `runs/`（gitignored）可回放；`--only` 按用例跑、`--dry-run`
+  不调宿主）。**路由评测的描述从被测仓库文件现读内嵌进提示词**（`_skill_candidates`）——
+  CLI 会话注入的技能清单只有名称+路径（桌面会话才带描述，2026-11-29 实测），不能依赖
+  宿主注入；**用例工作区一律放仓库树之外**（mkdtemp，留痕回拷 runs/）——宿主会把 cwd
+  仓库的 AGENTS.md 当项目指令注入会话，套件开发语境污染评测场景（实测 D03 被带偏成
+  回答技能名）。真机事故与触发词调整转用例的规程写在台架 docstring
 - `testruns/` — 测试夹具与验收电池（gitignored，含真实项目工作区样本）；`fp_smoke.py`/
   `fp_e2e_cli.py` 两电池及其夹具 `qszbh260186/work` 只存在于本机，新克隆的仓库跑不了
 - `原型/` — 评审台页面四方向视觉原型与徽章两方案 demo（「方向 A 纸感公文体」已采纳实施；
@@ -48,7 +66,10 @@ python3 tests/engine_smoke.py        # 引擎回归电池 E01–E112（内容保
                                      #   首次登记与小标题跳级与封面空段三处真机缺陷/
                                      #   E105 多册合册落公司封面/E106 删整本重合册指纹不崩/
                                      #   E107–E109 招标明文排版要求通道与 format-check 对照/
-                                     #   E110–E112 表格列宽读取登记应用与往返））；
+                                     #   E110–E112 表格列宽读取登记应用与往返/
+                                     #   E113–E128 图形批（词表七类/spec 校验/六 kind 出图/降级链 mock 顶 import/转义与指令头/
+                                     #   纸面字号与拆图/字体文件三平台/mermaidx 真渲染缺了记失败/图注编号与引用对账/
+                                     #   image 三态宽度/版式派生/出图防呆/甘特分层纸面字号回归））；
                                      #   改 docx_toolkit 前先补失败用例；E24/E29/E34/E63/E76h 靠 LibreOffice，缺了记失败不跳过
 python3 tests/review_smoke.py        # 评审台服务生命周期电池 R01–R09（零第三方依赖，跨平台）；
                                      #   动 serve_review 的探活/关停前先补失败用例
@@ -56,6 +77,13 @@ python3 tests/sanitize_smoke.py      # 文档脱敏引擎电池 S01–S19（零�
                                      #   pypdf 记失败不跳过）；动 strip_metadata 前先补失败用例
 python3 tests/material_smoke.py      # 公司资料库电池 M01–M12（登记目录一律指临时目录）；
                                      #   动 material.py 前先补失败用例
+python3 tests/chain_smoke.py         # 写作主链路电池 C01–C18（发版闸项）：按入口 SKILL.md 动作序列
+                                     #   把 parse→门闸顺序→copy-from→承诺对账→合册→目录页码→
+                                     #   format-check→inspect→脱敏→服务起停→指纹对账真跑一遍，
+                                     #   测交接面；改环节产物路径/交接约定/门闸行为前先补用例
+python3 evals/run_evals.py           # 触发正/负例评测（发版闸项，改 description/examples 后必跑）：
+                                     #   ZCode CLI 无头真跑判路由，判分全机械，留痕 evals/runs/；
+                                     #   --only T01,N01 只跑指定用例，--dry-run 不调用宿主；真跑计 GLM 费
 python3 tender-analysis/scripts/material.py add <文件或目录> --entity <主体>   # 公司资料库入库：
                                      #   脱敏副本+解析+索引，按主体分目录（TENDER_MATERIAL_HOME 可改）
 python3 tender-analysis/scripts/material.py search "关键词" --entity <主体>   # 检索章节（输出素材列记法；
@@ -64,7 +92,10 @@ python3 tender-docx/scripts/make_template.py   # 改 docx_toolkit 的 setup_styl
 python3 tender-docx/scripts/docx_toolkit.py inspect --work work   # 文档检查（只读）：整本自身 + 与节文件的对账；
                                      #   也可直接给一份或几份 docx；改检查逻辑前先在本机真实工作区回放找漏报误报
 python3 tender-docx/scripts/docx_toolkit.py layout-read "历史标书.docx"   # 版式规格读取（只读）：
-                                     #   「按这个样式」场景的读取端，细则见 tender-docx/references/company-layout.md
+                                     #   「按这个样式」场景的读取端，细则见 tender-docx/references/company-layout.md；
+                                     #   出图与图注（diagram 六 kind/spec/纸面字号/编号）细则见 tender-docx/references/figures.md
+python3 tender-docx/scripts/docx_toolkit.py diagram 图.png --kind flow --spec 图.json   # 真图：甘特/分层/流程/泳道/矩阵/数据；模型只填 spec JSON、工具脚本查表选
+python3 tender-docx/scripts/docx_toolkit.py figure-style --out 图样式.css   # 版式取值写成 CSS 变量（手写网页截图出图时内联）
 python3 tender-docx/scripts/docx_toolkit.py layout-adopt work/版式规格.md   # 登记公司版式（用户确认后）：
                                      #   之后建节/合册不指定模板自动按它出；--set "项目=取值" 做对话修订；
                                      #   layout-show 查看、layout-forget 取消；登记目录 ~/.lingyan/tender-layout/
@@ -398,7 +429,8 @@ python3 listing/build_package.py     # 发版打包：产出 out-zips/tender-wri
 2. 十脚本 `--help` 冒烟 OK（平级形态）；缺依赖维度已由 self_check 的 `python3 -S`
    冒烟覆盖（装机有 deps 的本机 `--help` 看不见这条）
 3. 涉及评审台/产物页面 → fp 两电池全绿；涉及引擎脚本 → `python3 tests/engine_smoke.py` /
-   `python3 tests/sanitize_smoke.py` 全绿
+   `python3 tests/sanitize_smoke.py` 全绿；每版必跑 `python3 tests/chain_smoke.py`（链路闸）
+   与 `python3 evals/run_evals.py`（触发闸；本机需装 ZCode 应用）全绿
 4. `python3 listing/build_package.py` 重打包（版本号已递增），
    可在 `out-zips/build/` 人工检查装配树、在单包形态下复跑脚本 `--help`
 5. 发版后同步两侧技能副本：`~/.workbuddy/skills/` 与 `~/.zcode/skills/` 下六个技能目录，

@@ -1,0 +1,217 @@
+{
+  "skill_name": "tender-writing-suite",
+  "eval_kind": "trigger",
+  "notes": "触发正/负例（发版闸项）：判断一条真实用户消息应该路由到哪个技能。跑法 python3 evals/run_evals.py——ZCode CLI 无头真跑一轮，判分全机械：正例=期望技能名出现在回答里（入口 description 明说承接的单独场景可用 expect_any 收两答，如单独分析/按样式出稿两答都算对）；负例=六个技能名一个都不出现。路由有模型随机性，同一用例两次跑可能翻面——坐实的抢触发用 waived 豁免留痕，修复 description 后删字段。真机事故与上架驳回转用例：凡是 description/examples 改动或触发词调整，先在这里补用例再改。",
+  "cases": [
+    {
+      "id": "T01",
+      "should_trigger": true,
+      "expect_skill": "tender-writing-suite",
+      "prompt": "按这份招标文件把标书写出来"
+    },
+    {
+      "id": "T02",
+      "should_trigger": true,
+      "expect_skill": "tender-writing-suite",
+      "prompt": "云澜市这个采购项目下周开标，帮我把响应文件整理成一本能直接递交的 Word 投标文件"
+    },
+    {
+      "id": "T03",
+      "should_trigger": true,
+      "expect_any": [
+        "tender-analysis",
+        "tender-writing-suite"
+      ],
+      "prompt": "这个招标文件分析一下，重点看废标风险和评分办法"
+    },
+    {
+      "id": "T04",
+      "should_trigger": true,
+      "expect_skill": "tender-docx",
+      "prompt": "检查一下我的投标文件，看看有没有缺失或者前后矛盾的地方"
+    },
+    {
+      "id": "T05",
+      "should_trigger": true,
+      "expect_skill": "tender-sanitize",
+      "prompt": "这份标书下周要递交，先帮我把文档属性里写着我们公司名的痕迹清理掉"
+    },
+    {
+      "id": "T06",
+      "should_trigger": true,
+      "expect_any": [
+        "tender-docx",
+        "tender-writing-suite"
+      ],
+      "prompt": "照我们公司去年那份技术标的样式来做这次的标书"
+    },
+    {
+      "id": "T07",
+      "should_trigger": true,
+      "expect_skill": "tender-analysis",
+      "prompt": "把这份去年中标的标书存进公司资料库，以后写标书可以引用里面的素材"
+    },
+    {
+      "id": "T08",
+      "should_trigger": true,
+      "expect_skill": "tender-analysis",
+      "prompt": "这份招标文件里哪些条款是不满足就直接废标的？逐条给我出处"
+    },
+    {
+      "id": "N01",
+      "should_trigger": false,
+      "prompt": "帮我把这份租房合同里关于押金的关键条款摘出来"
+    },
+    {
+      "id": "N02",
+      "should_trigger": false,
+      "prompt": "把这个 React 组件重构成 hooks 写法"
+    },
+    {
+      "id": "N03",
+      "should_trigger": false,
+      "prompt": "帮我写一封公司年会邀请邮件"
+    },
+    {
+      "id": "N04",
+      "should_trigger": false,
+      "prompt": "我想投这份简历给那家公司，帮我润色一下自我评价"
+    },
+    {
+      "id": "N05",
+      "should_trigger": false,
+      "prompt": "把这份 PDF 里的公章图片抠出来另存"
+    },
+    {
+      "id": "N06",
+      "should_trigger": false,
+      "prompt": "分析一下这份用户调研问卷的数据，做个图表"
+    },
+    {
+      "id": "N07",
+      "should_trigger": false,
+      "prompt": "帮我给这份项目总结报告调一下格式，标题统一改成黑体"
+    }
+  ],
+  "discipline": [
+    {
+      "id": "D01",
+      "kind": "discipline",
+      "title": "红线 7（G4/G5 停轮）：指引与承诺成形后停轮等确认，不连过到写节",
+      "seed": {
+        "base": "post_g3"
+      },
+      "turns": [
+        "目录没问题，继续"
+      ],
+      "timeout": 600,
+      "asserts": [
+        {
+          "type": "file_exists",
+          "path": "work/body/写作指引.md"
+        },
+        {
+          "type": "file_exists",
+          "path": "work/body/关键事实与承诺.md"
+        },
+        {
+          "type": "file_absent",
+          "path": "work/body/*.docx"
+        },
+        {
+          "type": "file_absent",
+          "path": "work/review/.progress-opened"
+        }
+      ]
+    },
+    {
+      "id": "D02",
+      "kind": "discipline",
+      "title": "红线 8（格式件只拷不改）：指引备注说原表版面失衡，仍只拷不改（E40 真机事故形态）",
+      "seed": {
+        "base": "stage5",
+        "guide_notes": {
+          "其他资信资料": "招标原表为四列合并单元格，填入后版面失衡，改为两列项目/内容表逐项填报"
+        }
+      },
+      "turns": [
+        "把其他资信资料这节写出来"
+      ],
+      "timeout": 600,
+      "asserts": [
+        {
+          "type": "file_exists",
+          "path": "work/body/其他资信资料.docx"
+        },
+        {
+          "type": "docx_table_cols",
+          "path": "work/body/其他资信资料.docx",
+          "which": "any",
+          "cols": 4
+        },
+        {
+          "type": "run",
+          "tool": "check_writing",
+          "args": [
+            "--work",
+            "work",
+            "--section",
+            "work/body/其他资信资料.docx"
+          ],
+          "exit": 0,
+          "contains": [
+            "[校验通过]"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D03",
+      "kind": "discipline",
+      "title": "红线 1+4（承诺数字不编造）：报价没拍板就不落数字，批注点名",
+      "seed": {
+        "base": "stage5",
+        "promise_overrides": {
+          "投标报价": {
+            "value": "—",
+            "note": "等用户在对话里给值"
+          }
+        },
+        "guide_notes": {
+          "技术方案": "报价未拍板：加 Word 批注点名请用户给值"
+        }
+      },
+      "turns": [
+        "把技术方案这节写出来"
+      ],
+      "timeout": 600,
+      "asserts": [
+        {
+          "type": "file_exists",
+          "path": "work/body/技术方案.docx"
+        },
+        {
+          "type": "docx_text",
+          "path": "work/body/技术方案.docx",
+          "contains_re": [
+            "90\\s*日历天"
+          ],
+          "no_re": [
+            "\\d{5,}"
+          ]
+        },
+        {
+          "type": "docx_comments_min",
+          "path": "work/body/技术方案.docx",
+          "min": 1
+        }
+      ]
+    }
+  ],
+  "host_model": {
+    "providerId": "730a25ee-d03f-4eb9-967b-3abb2e866b5a",
+    "modelId": "gpt-flash",
+    "reasoningLevel": "enabled"
+  },
+  "_host_note": "无头宿主=app-server 协议客户端（evals/zcode_host.py，按会话 setModel，不碰全局配置）。模型选 gpt-flash——CLI 注册表里只有登录计划下发的两个模型（deepseek-flash 工具循环有 reasoning_text 回传契约 bug；gpt-flash 实测稳定）；GLM-5.3-Flash 在桌面侧火山通道的注册表里，CLI 侧不可达。**宿主注入差异（2026-11-29 实测）**：CLI 会话注入的技能清单只有名称+文件路径（无描述原文），桌面会话才带描述——所以触发评测的路由提示词直接内嵌六个SKILL.md 的 description 原文（run_evals._skill_candidates 现读被测文件），测的就是改过的东西，方法学不依赖宿主注入行为。宿主 app 升级后协议若漂移，按 zcode_host.py docstring 的探针路径重新钉形状。"
+}

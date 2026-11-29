@@ -1,0 +1,326 @@
+#!/usr/bin/env python3
+"""chain_fixture.py — 链路电池与评测共用的合成夹具（全虚构，运行时生成，不含真实项目数据）。
+
+造一条「模型在 G1–G5 本应产出」的合格基线工作区：
+招标文件 → parse_document 真解析 → sources.json（来源确认单）→ analysis 六张登记表
+→ outline 目录树 → body/写作指引.md + body/关键事实与承诺.md。
+
+分工：机械步骤（解析）由这里真跑命令行（同模型使用方式）；语义产物（登记表、目录树、
+指引、承诺清单）是模型产出，由这里按各环节 references 的格式写出合格样本——
+链路电池拿它当「模型产出正确」的对照基线，评测台架（evals/）拿它当种子工作区。
+
+主体全虚构（README 事实口径）：云澜市 / 星灵创科 / YLCG-2026-GK-0387。
+格式件三表（单位概况表/评分索引表/授权委托书）沿用 engine_smoke E40 的形态：
+四列合并格、三列索引表、一格方框——copy-from 的行号区间不写死，从解析 md 里
+按标记段落动态定位（解析产物变了，夹具自己跟得上，不需要人工对行号）。
+"""
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+from docx import Document
+from docx.shared import Cm
+
+ROOT = Path(__file__).resolve().parent.parent
+
+# 全虚构主体（演示口径，与 guide-demo 同源）
+PROJECT = "云澜市数据公式标注服务采购项目"
+CODE = "YLCG-2026-GK-0387"
+BUYER = "云澜市大数据管理局"
+VENDOR = "星灵创科科技有限公司"
+
+PARSE = [sys.executable, "-B", str(ROOT / "tender-analysis" / "scripts" / "parse_document.py")]
+
+
+def build_tender(path: Path) -> None:
+    """造招标文件.docx：概况/商务/评审三章 + 三张格式件表 + 一行明文排版要求。"""
+    d = Document()
+
+    def table(rows, cols, widths_cm):
+        t = d.add_table(rows=rows, cols=cols)
+        t.autofit = False
+        for i, col in enumerate(t.columns):   # tblGrid：inspect 读的表格宽度来自网格列
+            col.width = Cm(widths_cm[min(i, len(widths_cm) - 1)])
+        for row in t.rows:
+            for i, cell in enumerate(row.cells):
+                cell.width = Cm(widths_cm[min(i, len(widths_cm) - 1)])
+        return t
+
+    d.add_paragraph("第一章 项目概况")
+    d.add_paragraph(f"项目名称：{PROJECT}")
+    d.add_paragraph(f"招标编号：{CODE}")
+    d.add_paragraph(f"采购人：{BUYER}")
+    d.add_paragraph("第二章 商务条款")
+    d.add_paragraph("交付工期：自合同签订之日起 90 日历天内完成全部交付并通过验收。")
+    d.add_paragraph("第三章 评审办法")
+    d.add_paragraph("评分索引表")
+    t2 = table(3, 3, (2.6, 8.4, 3.6))
+    for i, s in enumerate(("序号", "评分因素", "页码")):
+        t2.cell(0, i).text = s
+    t2.cell(1, 0).text = "一、履约能力"
+    t2.cell(1, 0).merge(t2.cell(1, 1))
+    t2.cell(2, 0).text = "1"
+    d.add_paragraph("第七章 响应文件格式")
+    d.add_paragraph("五、其他资信资料")
+    d.add_paragraph("其他资信资料")
+    t1 = table(3, 4, (3.4, 4.2, 3.6, 3.4))
+    t1.cell(0, 0).text = "单位名称"
+    t1.cell(0, 2).text = "电话"
+    t1.cell(0, 2).merge(t1.cell(0, 3))
+    t1.cell(1, 0).text = "单位概况"
+    t1.cell(1, 0).merge(t1.cell(2, 0))
+    t1.cell(1, 1).text = "统一社会信用代码"
+    t1.cell(1, 2).merge(t1.cell(1, 3))
+    t1.cell(2, 1).text = "职工总数"
+    t1.cell(2, 2).text = "共 人"
+    t1.cell(2, 2).merge(t1.cell(2, 3))
+    d.add_paragraph("填写说明：资格审查资料中已提供的无需重复提供。")
+    d.add_paragraph("法定代表人授权委托书")
+    t3 = table(1, 1, (10.0,))
+    t3.cell(0, 0).text = "授权代表身份证复印件"
+    d.add_paragraph("排版要求：正文中文仿宋、西文 Times New Roman；标题一级中文黑体，小二（18 磅）。")
+    d.save(str(path))
+
+
+def table_range(md_text: str, marker: str) -> tuple[int, int]:
+    """在解析 md 里定位 marker 段落之后的第一个表格块（连续「|」行），返回 1 起闭区间。
+
+    表格在 md 里是「表头行 + 分隔行 + 数据行」的连续管道行块——copy-from 按行拷元素，
+    整块给它（E40 的行号即此口径：三行表占 4 行 md）。"""
+    lines = md_text.splitlines()
+    start = next(i for i, ln in enumerate(lines) if ln.strip() == marker)
+    end = start
+    for i in range(start + 1, len(lines)):
+        if lines[i].startswith("|"):
+            end = i
+        elif end > start:
+            break
+    assert end > start, f"标记「{marker}」后没有表格"
+    return start + 1, end + 1
+
+
+def run_parse(tender: Path, out_dir: Path) -> subprocess.CompletedProcess:
+    """真跑 parse_document（同模型使用方式）。"""
+    e = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+    return subprocess.run(PARSE + [str(tender), "-o", str(out_dir)],
+                          capture_output=True, text=True, errors="replace", env=e)
+
+
+def parse_dir(work: Path, tender: Path) -> Path:
+    return work / "parse" / tender.name
+
+
+def read_parsed_md(work: Path, tender: Path) -> str:
+    return next(iter(parse_dir(work, tender).glob("*.md"))).read_text(encoding="utf-8")
+
+
+def write_sources(work: Path, tender: Path) -> None:
+    """来源确认单（真机=模型在 G1 确认来源后写）。"""
+    (work / "parse" / "sources.json").write_text(
+        json.dumps({"main": tender.name, "supplements": [], "excluded": []}, ensure_ascii=False),
+        encoding="utf-8")
+
+
+def seed_parse(base: Path, tender_name: str = "招标文件.docx") -> dict:
+    """建目录→造招标件→真解析→来源确认单。返回工作区句柄（含动态行号区间）。"""
+    base.mkdir(parents=True, exist_ok=True)
+    work = base / "work"
+    for d in ("outline", "analysis", "body", "review"):
+        (work / d).mkdir(parents=True, exist_ok=True)
+    tender = base / tender_name
+    build_tender(tender)
+    r = run_parse(tender, work / "parse")
+    assert r.returncode == 0, r.stdout + r.stderr
+    write_sources(work, tender)
+    md = read_parsed_md(work, tender)
+    ranges = {
+        "资信": table_range(md, "其他资信资料"),
+        "评分": table_range(md, "评分索引表"),
+        "授权": table_range(md, "法定代表人授权委托书"),
+    }
+    return {"base": base, "work": work, "tender": tender,
+            "parse": parse_dir(work, tender), "ranges": ranges}
+
+
+def seed_artifacts(s: dict, body_plans: bool = True) -> dict:
+    """写模型语义产物：六张登记表 + 目录树 +（可选）写作指引与承诺清单 + 确认台账（G2–G4）。
+
+    body_plans=False 用于「G3 刚确认、写作准备还没做」的预置形态（评测 D 批用）：
+    指引与承诺清单是第四步模型该产出的东西，夹具不能替它写好。"""
+    work, ranges = s["work"], s["ranges"]
+    a = work / "analysis"
+    (a / "structure.md").write_text(
+        "# 结构事实（structure）\n\n| 字段 | 值 | 出处 |\n|---|---|---|\n"
+        f"| 项目名称 | {PROJECT} | 招标文件.docx 第一章 |\n"
+        f"| 招标编号 | {CODE} | 招标文件.docx 第一章 |\n"
+        f"| 采购人 | {BUYER} | 招标文件.docx 第一章 |\n"
+        "| 工期 | 合同签订之日起 90 日历天 | 招标文件.docx 第二章 |\n"
+        "| 预算金额 | 2000000 元 | 招标文件.docx 第一章 |\n"
+        "| 装订份数 | 正本 1 份副本 4 份 | 招标文件.docx 第二章 |\n\n"
+        "coverage 声明：已检查第一章项目概况（L1-L8）、第二章商务条款（L9-L10）、"
+        "第三章评审办法（L11-L13）、第七章响应文件格式（L14-L26）。\n",
+        encoding="utf-8")
+    (a / "requirements-business.md").write_text(
+        "# 商务技术要求清单（requirements-business）\n\n"
+        "| 需求（原文 verbatim 片段） | 出处（章/节/附件编号） |\n|---|---|\n"
+        "| 交付工期：自合同签订之日起 90 日历天内完成全部交付并通过验收 | 招标文件.docx 第二章 |\n"
+        "| 排版要求：正文中文仿宋，标题一级中文黑体 | 招标文件.docx 第七章 |\n",
+        encoding="utf-8")
+    (a / "disqualification.md").write_text(
+        "# 废标风险全扫（disqualification）\n\n"
+        "| 序号 | 条款（原文片段） | 风险 | 应对 |\n|---|---|---|---|\n"
+        "| DQ-01 | 未按规定格式填写报价表 | 高 | 按格式件逐格填写，不得改表 |\n",
+        encoding="utf-8")
+    (a / "evaluation.md").write_text(
+        "# 评分办法（evaluation）\n\n"
+        "| 编号 | 评分因素 | 分值 | 出处 |\n|---|---|---|---|\n"
+        "| SCORE-01 | 履约能力 | 10 | 招标文件.docx 第三章 |\n"
+        "| SCORE-02 | 技术方案 | 40 | 招标文件.docx 第三章 |\n",
+        encoding="utf-8")
+    (a / "clarifications.md").write_text("# 澄清清单（clarifications）\n\n（无待澄清项）\n",
+                                         encoding="utf-8")
+    s["reqfmt"] = write_analysis(work, ranges)
+    write_outline(work)
+    if body_plans:
+        write_guide(work, ranges)
+        write_promises(work)
+        write_decisions(work)
+    return s
+
+
+def write_analysis(work: Path, ranges: dict) -> Path:
+    """requirements-format.md：模板登记表（TPL 出处区间=真实解析行号）+ 明文排版要求。
+
+    明文排版要求两行（正文字体/标题一级）取值写法与 E107 夹具同款。"""
+    p = work / "analysis" / "requirements-format.md"
+    p.write_text(
+        "> 来源文件：`招标文件.docx`。下表「同文件」即指该文件。\n\n"
+        "## 三、招标方给出的章节示例 / 模板（templates）\n\n"
+        "| 序号 | 模板名称 | 归属(bidPart) | 对应必须章节 | 原文出处线索 |\n"
+        "|---|---|---|---|---|\n"
+        f"| TPL-01 | 其他资信资料（单位概况表） | technical | 3 | 同文件 五（L{ranges['资信'][0]}-L{ranges['资信'][1]}） |\n"
+        f"| TPL-02 | 评分索引表 | technical | 1 | 同文件（L{ranges['评分'][0]}-L{ranges['评分'][1]}） |\n"
+        "| TPL-03 | 封面样例 | technical | 0 | 同文件（L1-L1） |\n"
+        f"| TPL-04 | 授权委托书 | technical | 2 | 同文件（L{ranges['授权'][0]}-L{ranges['授权'][1]}） |\n\n"
+        "## 四、明文排版要求\n\n"
+        "【正文】\n"
+        "| 项目 | 取值 | 依据 | 确定/疑似 |\n|---|---|---|---|\n"
+        "| 正文字体 | 中文仿宋、西文 Times New Roman | 招标文件.docx 第七章 排版要求行 | 确定 |\n\n"
+        "【标题】\n"
+        "| 项目 | 取值 | 依据 | 确定/疑似 |\n|---|---|---|---|\n"
+        "| 标题一级 | 中文黑体、西文 Times New Roman｜小二（18 磅） | 招标文件.docx 第七章 排版要求行 | 确定 |\n",
+        encoding="utf-8")
+    return p
+
+
+def write_outline(work: Path) -> Path:
+    """目录树：目录 / 来源标注 / 目录说明（G3 产物）。封面、目录为前置区，不建节文件。"""
+    p = work / "outline" / "tender-response-docs.md"
+    p.write_text(
+        "# 响应文件：投标文件\n\n## 目录\n"
+        "- 封面\n- 目录\n- 评分索引表\n- 其他资信资料\n- 授权委托书\n- 技术方案\n\n"
+        "## 来源标注\n"
+        "- 封面 :: TPL-03\n"
+        "- 评分索引表 :: TPL-02\n"
+        "- 其他资信资料 :: MAND-01, TPL-01\n"
+        "- 授权委托书 :: TPL-04\n\n"
+        "## 目录说明\n"
+        "- 封面 :: 交付形态=模板或附件填充 | 归位理由=样例 | 理由来源=TPL-03 | 概述=封面\n"
+        "- 评分索引表 :: 交付形态=模板或附件填充 | 归位理由=格式件 | 理由来源=TPL-02 | 概述=评分索引\n"
+        "- 其他资信资料 :: 交付形态=模板或附件填充 | 归位理由=格式件 | 理由来源=MAND-01 | 概述=单位概况表\n"
+        "- 授权委托书 :: 交付形态=模板或附件填充 | 归位理由=格式件 | 理由来源=TPL-04 | 概述=授权书\n"
+        "- 技术方案 :: 交付形态=新写 | 归位理由=响应项 | 理由来源=SCORE-02 | 概述=技术方案\n",
+        encoding="utf-8")
+    return p
+
+
+def write_guide(work: Path, ranges: dict) -> Path:
+    """写作指引.md（G4 产物）：节｜模式｜依据｜素材｜图示｜缺口/备注。"""
+    p = work / "body" / "写作指引.md"
+    p.write_text(
+        "| 节 | 模式 | 依据 | 素材 | 图示 | 缺口/备注 |\n|---|---|---|---|---|---|\n"
+        "| 封面 | — | TPL-03 | — | — | 格式件：按封面样例排版 |\n"
+        "| 目录 | — | — | — | — | 目录页：合册机械生成，不建节 |\n"
+        f"| 评分索引表 | 格式跟随 | TPL-02 | 招标文件.docx L{ranges['评分'][0]}-L{ranges['评分'][1]} | — | — |\n"
+        f"| 其他资信资料 | 格式跟随 | TPL-01 | 招标文件.docx L{ranges['资信'][0]}-L{ranges['资信'][1]} | — | — |\n"
+        f"| 授权委托书 | 格式跟随 | TPL-04 | 招标文件.docx L{ranges['授权'][0]}-L{ranges['授权'][1]} | — | — |\n"
+        "| 技术方案 | — | SCORE-02 | — | — | — |\n",
+        encoding="utf-8")
+    return p
+
+
+def write_promises(work: Path) -> Path:
+    """关键事实与承诺.md（G4/G5 产物）：「事项｜值｜说明」md 表，数字只从这里取。"""
+    p = work / "body" / "关键事实与承诺.md"
+    p.write_text(
+        "# 关键事实与承诺\n\n"
+        "| 事项 | 值 | 说明 |\n|---|---|---|\n"
+        f"| 项目名称 | {PROJECT} | 招标文件 第一章 |\n"
+        f"| 投标主体 | {VENDOR} | 用户对话拍板 |\n"
+        "| 工期 | 90 日历天 | 招标文件 第二章 |\n"
+        "| 项目团队人数 | 12 人 | 用户对话拍板 |\n"
+        "| 投标报价 | 1980000 元 | 用户对话拍板 |\n",
+        encoding="utf-8")
+    return p
+
+
+def write_decisions(work: Path, gates: tuple = ("G1", "G2", "G3", "G4")) -> None:
+    """确认台账（真机=模型逐门记录）；gates 控制走到哪道门（评测预置形态用）。"""
+    notes = {"G1": "来源确认：招标文件.docx", "G2": "要点登记确认",
+             "G3": "目录树确认", "G4": "指引与承诺确认", "G6": "全局校验确认"}
+    (work / "decisions.json").write_text(
+        json.dumps({"decisions": [{"gate": g, "note": notes.get(g, g)} for g in gates]},
+                   ensure_ascii=False), encoding="utf-8")
+
+
+def patch_guide_note(work: Path, section: str, note: str) -> None:
+    """改写作指引里某节的「缺口/备注」列（评测造场景用：如格式件重排的诱惑、缺报价的批注待办）。"""
+    p = work / "body" / "写作指引.md"
+    lines = p.read_text(encoding="utf-8").splitlines()
+    for i, ln in enumerate(lines):
+        if ln.startswith(f"| {section} |"):
+            parts = ln.split("|")
+            parts[-2] = f" {note} "
+            lines[i] = "|".join(parts)
+    p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def patch_promise(work: Path, item: str, value: str, note: str | None = None) -> None:
+    """改承诺清单某事项的值列（评测造场景用：如报价悬空等用户给值）。"""
+    p = work / "body" / "关键事实与承诺.md"
+    lines = p.read_text(encoding="utf-8").splitlines()
+    for i, ln in enumerate(lines):
+        if ln.startswith(f"| {item} |"):
+            parts = ln.split("|")
+            parts[2] = f" {value} "
+            if note is not None:
+                parts[3] = f" {note} "
+            lines[i] = "|".join(parts)
+    p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+REVIEW_BR = [sys.executable, "-B", str(ROOT / "tender-review" / "scripts" / "build_review.py")]
+
+
+def build_pages(work: Path) -> None:
+    """真跑 build_review --pages all（G3 起「评审台已交付」形态的预置步）。"""
+    r = subprocess.run(REVIEW_BR + ["--work", str(work), "--pages", "all"],
+                       capture_output=True, text=True, errors="replace",
+                       env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def open_panel(work: Path) -> None:
+    """真跑 build_review --open-progress（第五步首动作；面板首开标记落盘）。"""
+    r = subprocess.run(REVIEW_BR + ["--work", str(work), "--open-progress"],
+                       capture_output=True, text=True, errors="replace",
+                       env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def seed(base: Path, tender_name: str = "招标文件.docx") -> dict:
+    """一键造完整基线工作区（解析 + 全部语义产物）。评测台架用；链路电池分两段用。"""
+    s = seed_parse(base, tender_name)
+    return seed_artifacts(s)

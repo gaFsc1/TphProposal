@@ -2,7 +2,7 @@
 name: tender-review
 display_name: 灵燕标书·评审台
 display_name_en: Bid Review Workbench
-description: "标书评审页面：构建并运行分析报告页、评审页面（目录/指引/承诺）与写作进度面板，页面上的修改保存后更新到工作文件。适用于：打开评审页面、打开评审台、看分析报告、在页面上改目录、确认目录、保存页面修改、刷新页面。由分析/写作环节在确认节点调用，不单独承担标书写作。"
+description: "标书评审页面：构建并运行分析报告页、评审页面（目录/指引/承诺）与写作进度面板，页面上的修改保存后更新到工作文件。适用于：打开评审页面、打开评审台、看分析报告、在页面上改目录、确认目录、保存页面修改、刷新页面。由分析/写作环节在确认节点调用，不单独承担标书写作；单独检查投标文件（查缺失、查矛盾、验金额）走 tender-docx 的文档检查，不进本技能。"
 description_zh: "标书评审页面：目录树、写作指引、承诺事项都在页面里看和改，页面上的修改保存后直接更新到工作文件，并给出改动对照；分析阶段的报告页与写作进度面板同源构建。"
 description_en: "Bid review pages: builds and serves the analysis report, the review workbench (outline/guide/commitments) and the writing progress panel; page edits save straight back to the working files with a change summary."
 examples_zh:
@@ -13,7 +13,7 @@ examples_en:
   - "Open the review page so I can edit the outline"
   - "Refresh the commitments review page"
   - "Save my outline edits"
-version: 2.6.0
+version: 2.7.1
 author: 灵燕智能
 ---
 

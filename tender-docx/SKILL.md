@@ -2,7 +2,7 @@
 name: tender-docx
 display_name: 灵燕标书·整本交付
 display_name_en: Bid Assembly & Delivery
-description: "标书整本交付：把逐节写好的正文自动编号合成整本 Word，实测目录页码，处理格式件前置分页与导出检查，输出收尾汇报；也管理公司版式——用户说「以后都按这个样式」时，把 Word 版历史标书读成版式规格表、确认后登记，后面的标书自动按它出，改版式用对话修订。适用于：合成整本、合成整本 Word、生成最终 Word、编章节页码、目录页码、导出 PDF、交付前检查、按公司标书样式出稿、版式读取、登记公司版式。"
+description: "标书文档检查与整本交付：单独检查投标文件——查内容缺失、前后矛盾、金额验算，出文字结论加一张表；把逐节写好的正文自动编号合成整本 Word，实测目录页码，处理格式件前置分页与导出检查，输出收尾汇报；也管理公司版式——用户说「以后都按这个样式」时，把 Word 版历史标书读成版式规格表、确认后登记，后面的标书自动按它出，改版式用对话修订。只适用于招投标相关文档（标书、投标文件、响应文件）；与招投标无关的文档（总结报告、合同、通知等）的排版调整与格式统一不适用。适用于：单独检查投标文件、检查 Word 有没有缺失或前后矛盾、金额验算、文档检查，合成整本、合成整本 Word、生成最终 Word、编章节页码、目录页码、导出 PDF、交付前检查、按公司标书样式出稿、版式读取、登记公司版式。"
 description_zh: "标书交付环节：把逐节写成的正文合成整本 Word——章节编号与目录页码由整本自动生成，待办批注原样保留，导出「标题→页码」对照供评分索引表回填；内容要改回各节文件改，再生成一次整本。收尾逐条点名待办批注、素材异议与导出提醒，交付物口径=整本 Word 文档。"
 description_en: "Bid assembly stage: assemble section docx files into the final numbered volume with measured TOC page numbers, migrate pending comments, export a heading-to-page map, and deliver the closing report."
 examples_zh:
@@ -13,7 +13,7 @@ examples_en:
   - "Assemble all sections into the final volume with TOC page numbers"
   - "Export a PDF preview of the final Word document"
   - "Check pending comments before delivery"
-version: 2.6.0
+version: 2.7.1
 author: 灵燕智能
 ---
 
@@ -80,6 +80,16 @@ requirements-format.md` 有「四、明文排版要求」节时，建节与合�
   （带序号），人眼扫一遍核方向——证件方向自动判定不可靠；发现错向记序号，
   `image-rotate --docx <file> --index N --deg 90|180|270` 就地旋转（自动按新
   比例重算引用处 extent，不会拉伸变形）。
+
+## 出图与图注
+
+图示按写作指引图示列的计划出图：`diagram` 出真图（甘特/分层/流程/泳道/矩阵/数据——
+模型只填 spec JSON，**工具由脚本选**，流程走 mermaid 自动排版）；整页架构图这类
+天花板形态写 HTML/SVG 配宿主截图（先 `figure-style` 出 CSS 变量内联，字体跟整本
+一致）。`diagram`/`figure-style` 的落盘路径须以 .png／.css 结尾（防呆，不是开关）。
+题注用 `image --caption`，**题注不手写「图X-Y」前缀**——合册加 `--number-figures`
+机械编号，正文引用写「见图1-1」，收尾按 inspect 的对账点名改（悬空引用、没人引用的
+图题都会点名）。spec 字段、纸面字号与拆图、真图阶梯与边界：@references/figures.md。
 
 ## 文档检查（只读）
 

@@ -4841,6 +4841,414 @@ def e112():
           code == 0 and cw2[1] > cw2[0], f"exit={code} cols={cw2} out={out[:220]}")
 
 
+# ---------------------------------------------------------------- 第 22 批 图形丰富度（2.7.0）
+# diagram 扩族（流程/泳道/矩阵/数据）+ mermaid 自动排版通道 + 纸面字号规则 + 图注编号与引用对账。
+# 模型只填统一 JSON spec（nodes/edges/lanes，无样式字段），工具由脚本查表选：mermaidx 缺了降级
+# matplotlib 简版、再缺走真图阶梯（die 指宿主渲染）。E121 是真渲染（本机装 mermaidx==0.11.3；
+# 没装按 E24/E63 口径记失败不跳过——可选依赖的中文渲染链是这一批的核心交付，不能静默缺）。
+
+def _sidecar(png: Path) -> dict:
+    return json.loads(png.with_suffix(".png.diagram.json").read_text(encoding="utf-8"))
+
+
+def _guide_work(name: str, fig_cell: str) -> object:
+    work, _ = make_work(name, "# 响应文件：投标文件\n## 目录\n- 目录\n- 项目理解\n")
+    (work / "body" / "写作指引.md").write_text(
+        "| 节 | 模式 | 依据 | 素材 | 图示 | 缺口/备注 |\n|---|---|---|---|---|---|\n"
+        f"| 项目理解 | 推理撰写 | — | — | {fig_cell} | — |\n", encoding="utf-8")
+    return work
+
+
+def e113():
+    """图示词表扩到七类：流程/泳道/矩阵/数据进指引合法；未知词仍拒；报错文案与词表常量同源。"""
+    code, out = cw("--work", _guide_work("w-e113", "流程:实施流程、泳道:变更处理、矩阵:风险矩阵、数据:人员配置"),
+                   "--guide")
+    check("E113a 新四类（流程/泳道/矩阵/数据）与既有三类同段通过 --guide",
+          code == 0 and "[校验通过]" in out, f"exit={code} {out[:260]}")
+    code, out = cw("--work", _guide_work("w-e113b", "拓扑:网络拓扑"), "--guide")
+    dt = _load("tender-writing/scripts/check_writing.py")
+    check("E113b 词表外类型仍拒，报错文案由 FIGURE_ORDER 拼出（不会与代码分叉）",
+          code == 1 and "图示记法非法" in out and "拓扑" in out
+          and "/".join(dt.FIGURE_ORDER) in out, f"exit={code} {out[:260]}")
+
+
+_FLOW_SPEC = {
+    "nodes": [{"id": "a", "label": "项目启动会"}, {"id": "b", "label": "现场勘查"},
+              {"id": "c", "label": "编制实施方案"}, {"id": "d", "label": "方案评审", "type": "decision"},
+              {"id": "e", "label": "修订方案"}, {"id": "f", "label": "安装部署"}, {"id": "g", "label": "终验"}],
+    "edges": [{"from": "a", "to": "b"}, {"from": "b", "to": "c"}, {"from": "c", "to": "d"},
+              {"from": "d", "to": "e", "label": "不通过"}, {"from": "e", "to": "c"},
+              {"from": "d", "to": "f", "label": "通过"}, {"from": "f", "to": "g"}],
+}
+
+
+def _spec_json(name: str, obj) -> Path:
+    p = WORK / f"{name}.json"
+    p.write_text(json.dumps(obj, ensure_ascii=False), encoding="utf-8")
+    return p
+
+
+def e114():
+    """spec 写错当场拦（退出码 2、点名）：悬空连线、重复 id、泳道缺 lane、判断框出线不足、坏 JSON。"""
+    bad_edge = _spec_json("e114-edge", {**_FLOW_SPEC, "edges": [{"from": "a", "to": "不存在"}]})
+    code, out = tk("diagram", WORK / "e114.png", "--kind", "flow", "--spec", bad_edge)
+    check("E114a 连线端点不存在被拦并点名", code == 2 and "没有这个节点 id" in out, f"exit={code} {out[:200]}")
+    dup = {**_FLOW_SPEC, "nodes": _FLOW_SPEC["nodes"] + [{"id": "a", "label": "重复节点"}]}
+    code, out = tk("diagram", WORK / "e114.png", "--kind", "flow", "--spec", _spec_json("e114-dup", dup))
+    check("E114b 节点 id 重复被拦并点名", code == 2 and "id 重复" in out, f"exit={code} {out[:200]}")
+    no_lane = {"lanes": ["采购人"], "nodes": [{"id": "n1", "label": "提交申请", "lane": "供应商"}], "edges": []}
+    code, out = tk("diagram", WORK / "e114.png", "--kind", "swimlane", "--spec", _spec_json("e114-lane", no_lane))
+    check("E114c 泳道节点的 lane 不在 lanes 里被拦并点名", code == 2 and "不在 lanes" in out,
+          f"exit={code} {out[:200]}")
+    lone = {"nodes": [{"id": "d", "label": "是否通过", "type": "decision"}], "edges": [{"from": "d", "to": "d"}]}
+    code, out = tk("diagram", WORK / "e114.png", "--kind", "flow", "--spec", _spec_json("e114-decision", lone))
+    check("E114d 判断框只有一条出线被拦并点名", code == 2 and "判断节点" in out, f"exit={code} {out[:200]}")
+    (WORK / "e114-bad.json").write_text("{不是 JSON", encoding="utf-8")
+    code, out = tk("diagram", WORK / "e114.png", "--kind", "flow", "--spec", WORK / "e114-bad.json")
+    check("E114e spec 不是合法 JSON 退出码 2", code == 2 and "不是合法 JSON" in out, f"exit={code} {out[:200]}")
+
+
+def e115():
+    """矩阵与数据图出图：旁车记录 kind/engine/宽 15 厘米，PNG 物理宽=15 厘米@200dpi（纸面字号=图内磅）。"""
+    from PIL import Image
+    p = WORK / "e115-matrix.png"
+    code, out = tk("diagram", p, "--kind", "matrix", "--spec",
+                   _spec_json("e115-m", {"rows": 4, "cols": 4, "cells": [{"r": 0, "c": 3, "items": ["数据泄露"]},
+                                                                  {"r": 1, "c": 2, "items": ["进度延期"]}]}))
+    sc = _sidecar(p)
+    with Image.open(p) as im:
+        w_px = im.size[0]
+    check("E115a 风险矩阵出图，旁车记满版心 15 厘米与引擎 matplotlib",
+          code == 0 and sc["kind"] == "matrix" and sc["engine"] == "matplotlib"
+          and sc["width_cm"] == 15.0, f"exit={code} {sc} {out[:160]}")
+    check("E115b PNG 物理宽 = 15 厘米 @200dpi（图内磅数即纸面磅数）",
+          abs(w_px - round(15.0 / 2.54 * 200)) <= 2, f"px={w_px}")
+    p2 = WORK / "e115-data.png"
+    code, out = tk("diagram", p2, "--kind", "data", "--spec",
+                   _spec_json("e115-d", {"chart": "stacked", "labels": ["驻场", "远程"],
+                                         "series": [{"name": "工程师", "values": [3, 2]},
+                                                    {"name": "顾问", "values": [1, 1]}]}))
+    check("E115c 数据图 stacked 出图且旁车齐全", code == 0 and _sidecar(p2)["kind"] == "data",
+          f"exit={code} {out[:160]}")
+    code, out = tk("diagram", p2, "--kind", "data", "--spec",
+                   _spec_json("e115-d2", {"chart": "雷达", "labels": ["a"], "values": [1]}))
+    check("E115d chart 词外值被拦（退出码 2）", code == 2 and "只认 bar/stacked/pie" in out,
+          f"exit={code} {out[:160]}")
+
+
+def e116():
+    """泳道图（横带）：含退回环的 spec 不炸、层序合理；旁车高度不超一页。"""
+    p = WORK / "e116.png"
+    spec = {"lanes": ["采购人", "项目经理", "实施团队"],
+            "nodes": [{"id": "n1", "label": "提出变更申请", "lane": "采购人"},
+                      {"id": "n2", "label": "变更影响评估", "lane": "项目经理"},
+                      {"id": "n3", "label": "是否接受", "lane": "项目经理", "type": "decision"},
+                      {"id": "n4", "label": "实施变更", "lane": "实施团队"},
+                      {"id": "n5", "label": "变更验证", "lane": "实施团队"},
+                      {"id": "n6", "label": "确认验收", "lane": "采购人"}],
+            "edges": [{"from": "n1", "to": "n2"}, {"from": "n2", "to": "n3"},
+                      {"from": "n3", "to": "n4", "label": "接受"}, {"from": "n3", "to": "n1", "label": "退回"},
+                      {"from": "n4", "to": "n5"}, {"from": "n5", "to": "n6"}]}
+    code, out = tk("diagram", p, "--kind", "swimlane", "--spec", _spec_json("e116", spec))
+    sc = _sidecar(p)
+    check("E116a 含退回环的泳道出图成功（Kahn 拓扑对环不发散——真踩过 6 节点排成 24 列）",
+          code == 0 and sc["kind"] == "swimlane", f"exit={code} {out[:200]}")
+    check("E116b 旁车高度不超一页（22 厘米）", (sc["height_cm"] or 0) <= 22.0, f"{sc}")
+
+
+def e117():
+    """流程降级链三态：真 mermaidx→mermaid；假 mermaidx（PYTHONPATH 顶替 import）→matplotlib 简版；
+    matplotlib 也顶替→die 指真图阶梯（同 _run_lo 用例的顶替纪律：顶 import，不顶别的——
+    两个 mock 分目录放，E117b 只顶 mermaidx、E117c 两个都顶）。"""
+    bogus_m = WORK / "e117-no-mermaid"
+    bogus_m.mkdir(parents=True, exist_ok=True)
+    (bogus_m / "mermaidx.py").write_text("raise ImportError('e117 mock: mermaidx not installed')\n",
+                                         encoding="utf-8")
+    bogus_all = WORK / "e117-no-both"
+    (bogus_all / "matplotlib").mkdir(parents=True, exist_ok=True)
+    (bogus_all / "mermaidx.py").write_text("raise ImportError('e117 mock: mermaidx not installed')\n",
+                                           encoding="utf-8")
+    (bogus_all / "matplotlib" / "__init__.py").write_text("raise ImportError('e117 mock: matplotlib gone')\n",
+                                                          encoding="utf-8")
+    p = WORK / "e117.png"
+    code, out = tk("diagram", p, "--kind", "flow", "--spec", _spec_json("e117", _FLOW_SPEC))
+    sc = _sidecar(p)
+    check("E117a 本机装 mermaidx：流程走 mermaid 自动排版", code == 0 and sc["engine"] == "mermaid",
+          f"exit={code} {sc} {out[:200]}")
+    code, out = tk("diagram", WORK / "e117b.png", "--kind", "flow", "--spec",
+                   _spec_json("e117b", _FLOW_SPEC), env={"PYTHONPATH": str(bogus_m)})
+    sc2 = _sidecar(WORK / "e117b.png")
+    check("E117b mermaidx 缺了降级 matplotlib 简版（不 die），带标签的边画了标签",
+          code == 0 and sc2["engine"] == "matplotlib" and sc2.get("edge_labels") == 2,
+          f"exit={code} {sc2} {out[:200]}")
+    code, out = tk("diagram", WORK / "e117c.png", "--kind", "flow", "--spec",
+                   _spec_json("e117c", _FLOW_SPEC), env={"PYTHONPATH": str(bogus_all)})
+    check("E117c matplotlib 也缺：退出码 2、回话指真图阶梯（宿主渲染/表格）",
+          code == 2 and "真图阶梯" in out, f"exit={code} {out[:240]}")
+
+
+def e118():
+    """JSON→mermaid 源码：init 指令头单行、字体族注入、标签转义（引号/竖线/分号/花括号）、判断框形态。"""
+    dt = _load("tender-docx/scripts/docx_toolkit.py")
+    src = dt._spec_to_mermaid(_FLOW_SPEC, "TD", "Hiragino Sans GB")
+    lines = src.split("\n")
+    check("E118a 首行是单行 init 指令头（多行 mermaid 认不出图类型）且字体族注入",
+          lines[0].startswith("%%{init: ") and lines[0].endswith("}%%")
+          and '"fontFamily": "Hiragino Sans GB"' in lines[0]
+          and '"fontSize": "18px"' in lines[0], lines[0][:200])
+    check("E118b 第二行起图类型与方向", lines[1] == "flowchart TD", lines[1])
+    check("E118c 判断框用花括号形态、普通节点用方括号",
+          'd{"方案评审"}' in src and 'a["项目启动会"]' in src, src[:300])
+    esc = dt._mmd_escape('A"B|C;D{E}')
+    check("E118d 标签转义：引号/竖线/分号/花括号全走 HTML 实体",
+          esc == 'A&quot;B&#124;C&semi;D&#123;E&#125;', esc)
+    src2 = dt._spec_to_mermaid({"nodes": [{"id": "x", "label": '带"引号"和|竖线'}],
+                                "edges": [{"from": "x", "to": "x2", "label": "是;否"}],
+                                }, "LR", "Microsoft YaHei")
+    check("E118e 含危险字符的 spec 转义后进入源码", "&quot;" in src2 and "&#124;" in src2
+          and "&semi;" in src2, src2[:240])
+
+
+def e119():
+    """纸面字号规则：正常流程纸上字 ≥ 下限并记录方向；超长流程横竖都排不下时 die 请拆图。"""
+    p = WORK / "e119.png"
+    code, out = tk("diagram", p, "--kind", "flow", "--spec", _spec_json("e119", _FLOW_SPEC))
+    sc = _sidecar(p)
+    dt = _load("tender-docx/scripts/docx_toolkit.py")
+    check("E119a 正常流程择优方向后纸面字号 ≥ 下限并记进旁车",
+          code == 0 and sc["direction"] in ("TD", "LR")
+          and sc["font_pt"] >= dt._PAPER_FONT_MIN, f"exit={code} {sc} {out[:200]}")
+    big = {"nodes": [{"id": f"n{i}", "label": f"步骤{i}：进行详细的工作并确认"} for i in range(40)],
+           "edges": [{"from": f"n{i}", "to": f"n{i + 1}"} for i in range(39)]}
+    code, out = tk("diagram", WORK / "e119b.png", "--kind", "flow", "--spec", _spec_json("e119b", big))
+    check("E119b 40 步长链横竖排法纸上字号都低于下限：die 请拆图（不静默出印不清的图）",
+          code == 2 and "拆成两张" in out, f"exit={code} {out[:240]}")
+
+
+def e120():
+    """中文字体文件探测：macOS 命中系统字体文件；Windows/Linux 分支在 mac 上不炸（缺文件返回 None）。"""
+    import sys as _sys
+    dt = _load("tender-docx/scripts/docx_toolkit.py")
+    got = dt._cjk_font_file()
+    check("E120a 本机命中中文字体文件（族名+存在的路径）",
+          got is not None and Path(got[1]).is_file(), f"got={got}")
+    with mock.patch.object(_sys, "platform", "win32"):
+        got_win = dt._cjk_font_file()
+    check("E120b Windows 分支在本机找不到字体文件时返回 None（不炸、不猜路径）",
+          got_win is None, f"got={got_win}")
+    with mock.patch.object(_sys, "platform", "linux"):
+        got_lnx = dt._cjk_font_file()
+    check("E120c Linux 分支同口径", got_lnx is None, f"got={got_lnx}")
+
+
+def e121():
+    """mermaidx 真渲染：中文流程图真出 PNG（装 mermaidx==0.11.3；缺了按 E24/E63 口径记失败不跳过——
+    中文渲染链是本批核心交付）。样张人工核过中文实字（豆腐块问题出在字体注册，E120/E118 钉链路）。"""
+    p = WORK / "e121.png"
+    code, out = tk("diagram", p, "--kind", "flow", "--spec", _spec_json("e121", _FLOW_SPEC))
+    sc = _sidecar(p)
+    check("E121a 真渲染出图：engine=mermaid、宽度与字号旁车齐全",
+          code == 0 and sc["engine"] == "mermaid" and sc["width_cm"] > 0 and sc["font_pt"] > 0,
+          f"exit={code} {sc} {out[:200]}")
+    from PIL import Image
+    with Image.open(p) as im:
+        ok = im.size[0] > 200 and im.size[1] > 200
+    check("E121b PNG 尺寸合理（不是空图）", ok, f"size={im.size}")
+
+
+def _mk_fig_work(name: str, with_front: bool = False):
+    """两章各一节、每节一张带题注的图；with_front 再加一个封面节图题（前置区）。"""
+    outline = "# 响应文件：投标文件\n## 目录\n"
+    outline += "- 封面\n" if with_front else ""
+    outline += "- 目录\n- 项目理解\n- 实施保障\n"
+    work, _ = make_work(name, outline)
+    fig = WORK / "e124-fig.png"
+    if not fig.is_file():
+        code, out = tk("diagram", fig, "--kind", "data", "--spec",
+                       _spec_json("e124-spec", {"chart": "bar", "labels": ["A", "B"], "values": [1, 2]}))
+        assert code == 0, out
+    leaves = []
+    if with_front:
+        leaves.append(("封面", [{"text": "科学数据标注服务项目", "style": "cover-title"}]))
+    leaves += [("项目理解", [{"text": _LSENT2}]), ("实施保障", [{"text": _LSENT2}])]
+    for leaf, blocks in leaves:
+        code, out = tk("create", work / "body" / f"{leaf}.docx", "--title", leaf,
+                       "--body", body(f"e124-{leaf}", blocks))
+        assert code == 0, out
+    for leaf in ([("封面", "封面组织保障图")] if with_front else []) + \
+                [("项目理解", "项目理解配图"), ("实施保障", "实施保障配图")]:
+        code, out = tk("image", work / "body" / f"{leaf[0]}.docx", "--img", fig,
+                       "--caption", leaf[1])
+        assert code == 0, out
+    return work
+
+
+def _captions(vol: Path) -> list[str]:
+    from docx import Document as _D
+    out = []
+    for p in _D(str(vol)).paragraphs:
+        try:
+            sname = p.style.name if p.style is not None else ""
+        except Exception:
+            sname = ""
+        if sname in ("Figure Caption", "Table Caption"):
+            out.append(p.text.strip())
+    return out
+
+
+def e124():
+    """图注编号（合册时编）：章号随编号方案、章内连续；重跑整本重建后编号一致；不带参数题注逐字不变。"""
+    work = _mk_fig_work("w-e124")
+    code, out = tk("assemble", "--work", work, "--number-figures", env=_LE(NO_LAYOUT))
+    vol = next((work / "body").glob("整本-*.docx"))
+    caps = _captions(vol)
+    check("E124a 两章各节图题编成 图1-1、图2-1（章号随合册编号方案）",
+          code == 0 and any(c.startswith("图1-1") for c in caps)
+          and any(c.startswith("图2-1") for c in caps), f"exit={code} caps={caps} out={out[:220]}")
+    check("E124b 编号保留原题注文字", any("项目理解配图" in c for c in caps)
+          and any("实施保障配图" in c for c in caps), f"caps={caps}")
+    check("E124c 回显带 [图注编号] 行", "[图注编号]" in out, out[-400:])
+    code2, out2 = tk("assemble", "--work", work, "--number-figures", env=_LE(NO_LAYOUT))
+    caps2 = _captions(next((work / "body").glob("整本-*.docx")))
+    check("E124d 重跑合册重建后编号一致（节文件图题不动，编号是整本收尾动作）",
+          code2 == 0 and caps2 == caps, f"caps2={caps2}")
+    work3 = _mk_fig_work("w-e124-neg")
+    code3, out3 = tk("assemble", "--work", work3, env=_LE(NO_LAYOUT))
+    caps3 = _captions(next((work3 / "body").glob("整本-*.docx")))
+    check("E124e 不带 --number-figures：题注逐字不变（阴性对照）",
+          code3 == 0 and caps3 == ["项目理解配图", "实施保障配图"], f"caps3={caps3}")
+
+
+def e125():
+    """前置区图题不编号并点名；图引用对账：悬空引用与未引用图题在 assemble 与 inspect 两处同口径。"""
+    work = _mk_fig_work("w-e125", with_front=True)
+    sec = work / "body" / "项目理解.docx"
+    code, out = tk("revise", sec, "--para", "1", "--mode", "insert_after",
+                   "--text", "整体流程见图1-3（占位引用）。")
+    assert code == 0, out
+    code, out = tk("assemble", "--work", work, "--number-figures", env=_LE(NO_LAYOUT))
+    vol = next((work / "body").glob("整本-*.docx"))
+    caps = _captions(vol)
+    check("E125a 前置区（封面）图题不编号并点名，正文章图题照常编号",
+          code == 0 and any(c == "封面组织保障图" for c in caps)
+          and "前置区图题不编号" in out and any(c.startswith("图1-1") for c in caps),
+          f"exit={code} caps={caps} out={out[-400:]}")
+    check("E125b 悬空引用（图1-3）与未引用图题（图2-1）在对账里点名",
+          "图1-3" in out and "从未被正文引用" in out, out[-420:])
+    code, out = tk("inspect", "--work", work)
+    check("E125c inspect 整本检查同口径点名图引用（只读不拦）",
+          code == 0 and "图1-3" in out and "从未被正文引用" in out, f"exit={code} {out[-300:]}")
+
+
+def e126():
+    """出图样式跟版式：登记正文 10.5 磅后图内节点字 7.9 磅（0.75 比例）、figure-style 的 CSS
+    变量与登记字体一致；未登记回落内置 9 磅宋体（阴性对照）；figure-style 落盘过防呆。"""
+    from docx.shared import Pt
+    doc = _doc()
+    para = doc.add_paragraph()
+    run = para.add_run("本项目要求覆盖数据采集、治理与服务各个环节，并与现有系统通过标准接口衔接。")
+    run.font.name = "Times New Roman"
+    run.font.size = Pt(10.5)
+    rpr = run._r.get_or_add_rPr()
+    from docx.oxml.ns import qn as _qn
+    rfonts = rpr.find(_qn("w:rFonts"))
+    if rfonts is None:
+        rfonts = rpr.makeelement(_qn("w:rFonts"), {})
+        rpr.append(rfonts)
+    rfonts.set(_qn("w:eastAsia"), "黑体")
+    src = WORK / "e126-源.docx"
+    doc.save(str(src))
+    home, spec, adopt_out, code = _adopt("图形版式", src)
+    assert code == 0, adopt_out
+    p = WORK / "e126.png"
+    code, out = tk("diagram", p, "--kind", "data", "--spec",
+                   _spec_json("e126", {"chart": "bar", "labels": ["A", "B"], "values": [1, 2]}),
+                   env=_LE(home))
+    sc = _sidecar(p)
+    check("E126a 登记正文 10.5 磅后图内节点字=7.9 磅（0.75 等比）",
+          code == 0 and sc.get("node") == 7.9, f"exit={code} {sc} {out[:200]}")
+    css = WORK / "e126.css"
+    code, out = tk("figure-style", "--out", css, env=_LE(home))
+    css_text = css.read_text(encoding="utf-8")
+    check("E126b figure-style 的 CSS 变量跟登记（黑体、7.9pt）",
+          code == 0 and "黑体" in css_text and "7.9pt" in css_text and "公司版式登记" in css_text,
+          f"exit={code} {out[:200]} css={css_text[:200]}")
+    p2 = WORK / "e126b.png"
+    code, out = tk("diagram", p2, "--kind", "data", "--spec",
+                   _spec_json("e126b", {"chart": "bar", "labels": ["A", "B"], "values": [1, 2]}))
+    check("E126c 未登记回落内置 9 磅（阴性对照——行为与登记前逐项相同）",
+          code == 0 and _sidecar(p2).get("node") == 9.0, f"exit={code} {out[:200]}")
+    code, out = tk("figure-style", "--out", WORK / "e126d.json")
+    check("E126d figure-style 落盘路径非 .css 被防呆拦（退出码 2）",
+          code == 2 and ".css" in out, f"exit={code} {out[:200]}")
+
+
+def e127():
+    """diagram 出图路径防呆（guard_dump_path）：与 spec 同文件、.docx、无 .png 后缀都拦下，什么都不写。"""
+    spec = _spec_json("e127", _FLOW_SPEC)
+    code, out = tk("diagram", spec, "--kind", "flow", "--spec", spec)
+    check("E127a 出图路径与 spec 同一个文件被拦（写进去就把 spec 覆盖了）",
+          code == 2 and "同一个" in out, f"exit={code} {out[:220]}")
+    target = WORK / "e127-标书.docx"
+    from docx import Document as _D
+    _D().save(str(target))
+    code, out = tk("diagram", target, "--kind", "flow", "--spec", spec)
+    check("E127b 出图路径是 Word 文档被拦", code == 2 and "Word" in out, f"exit={code} {out[:220]}")
+    code, out = tk("diagram", WORK / "e127-无后缀", "--kind", "flow", "--spec", spec)
+    check("E127c 出图路径不带 .png 后缀被拦（它不是开关）",
+          code == 2 and ".png" in out, f"exit={code} {out[:220]}")
+    check("E127d 被拦时什么都没写", not (WORK / "e127-无后缀").exists()
+          and target.stat().st_size > 0, "")
+
+
+def e128():
+    """甘特/分层纸面字号回归：出图画布宽恒等于基准版心（15 厘米@200dpi）——旧版按 10 英寸宽画、
+    缩到版心后 10 磅字只剩约 6 磅；这批起图内磅数即纸面磅数。"""
+    from PIL import Image
+    p = WORK / "e128-gantt.png"
+    code, out = tk("diagram", p, "--kind", "gantt", "--spec",
+                   _spec_json("e128-g", {"tasks": [{"name": "调研", "start": 0, "end": 2},
+                                                   {"name": "实施", "start": 2, "end": 5}]}))
+    sc = _sidecar(p)
+    with Image.open(p) as im:
+        w_px = im.size[0]
+    check("E128a 甘特图出图画布宽=15 厘米@200dpi、旁车记纸面字号",
+          code == 0 and abs(w_px - round(15.0 / 2.54 * 200)) <= 2 and sc.get("node") == 9.0,
+          f"exit={code} px={w_px} {sc} {out[:160]}")
+    p2 = WORK / "e128-layered.png"
+    code, out = tk("diagram", p2, "--kind", "layered", "--spec",
+                   _spec_json("e128-l", {"layers": [{"name": "数据层", "items": ["采集", "存储"]},
+                                                    {"name": "服务层", "items": ["接口"]}]}))
+    check("E128b 分层图同口径（旧版 10 英寸宽画布回归钉）",
+          code == 0 and _sidecar(p2).get("node") == 9.0, f"exit={code} {out[:160]}")
+
+
+def e129():
+    """真机复盘（WorkBuddy 2026-11-29，agent 视觉复核抓出两处引擎 bug、当时就地打补丁——
+    官方修复落仓库，行为契约进旁车）：①数据图条形与标签整体错位——条形按列表序自下而上
+    画、标签却用倒序列表贴，值全安到别的角色头上（任何多行数据图必错位）；②泳道箭头漏画
+    分支标签，判断框的「接受/退回」语义读不到。"""
+    p = WORK / "e129-data.png"
+    labels = ["项目经理", "技术工程师", "实施人员", "质量员"]
+    code, out = tk("diagram", p, "--kind", "data", "--spec",
+                   _spec_json("e129", {"chart": "bar", "labels": labels, "values": [1, 6, 8, 2]}))
+    sc = _sidecar(p)
+    check("E129a 数据图旁车 labels=输入原序（第 i 行显示 labels[i]，自上而下阅读）",
+          code == 0 and sc.get("labels") == labels, f"exit={code} {sc} {out[:200]}")
+    spec = {"lanes": ["采购人", "项目经理", "实施团队"],
+            "nodes": [{"id": "n1", "label": "提出变更申请", "lane": "采购人"},
+                      {"id": "n2", "label": "是否接受", "lane": "项目经理", "type": "decision"},
+                      {"id": "n3", "label": "实施变更", "lane": "实施团队"},
+                      {"id": "n4", "label": "确认验收", "lane": "采购人"}],
+            "edges": [{"from": "n1", "to": "n2"}, {"from": "n2", "to": "n3", "label": "接受"},
+                      {"from": "n2", "to": "n1", "label": "退回"}, {"from": "n3", "to": "n4"}]}
+    p2 = WORK / "e129-swim.png"
+    code, out = tk("diagram", p2, "--kind", "swimlane", "--spec", _spec_json("e129s", spec))
+    sc2 = _sidecar(p2)
+    check("E129b 泳道带标签的边全部画出（2 条分支语义进图，旁车记 edge_labels）",
+          code == 0 and sc2.get("edge_labels") == 2, f"exit={code} {sc2} {out[:200]}")
+
+
 if __name__ == "__main__":
     for name, fn in (("E01", e01), ("E02", e02), ("E03", e03), ("E04", e04), ("E05", e05), ("E06", e06),
                      ("E07", e07), ("E08", e08), ("E09", e09), ("E10", e10), ("E11", e11), ("E12", e12),
@@ -4867,7 +5275,11 @@ if __name__ == "__main__":
                      ("E100", e100), ("E101", e101), ("E102", e102), ("E103", e103), ("E104", e104),
                      ("E105", e105), ("E106", e106),
                      ("E107", e107), ("E108", e108), ("E109", e109),
-                     ("E110", e110), ("E111", e111), ("E112", e112)):
+                     ("E110", e110), ("E111", e111), ("E112", e112),
+                     ("E113", e113), ("E114", e114), ("E115", e115), ("E116", e116),
+                     ("E117", e117), ("E118", e118), ("E119", e119), ("E120", e120),
+                     ("E121", e121), ("E124", e124), ("E125", e125), ("E126", e126),
+                     ("E127", e127), ("E128", e128), ("E129", e129)):
         run(name, fn)
     print(f"\n{len(PASS)} 通过 / {len(FAIL)} 失败")
     for f_ in FAIL:

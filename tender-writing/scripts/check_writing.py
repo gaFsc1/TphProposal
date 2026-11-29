@@ -100,7 +100,8 @@ def _base_name(tok_path: str) -> str:
     """素材 token 的文件名：剥目录前缀，/ 与 \\ 都认（Windows 环境的 agent 可能
     写反斜杠路径——Path().name 在 posix 下不认 \\，归一失效会重新绕开核对与查重）。"""
     return re.split(r"[/\\]", tok_path)[-1]
-LEGAL_FIGURES = {"表", "分层", "甘特"}
+FIGURE_ORDER = ("表", "分层", "甘特", "流程", "泳道", "矩阵", "数据")
+LEGAL_FIGURES = set(FIGURE_ORDER)
 # 语言纪律七条的可字面匹配子集（提示不是门禁，warning 级）
 AI_FLAVOR = re.compile(
     r"标志着|至关重要|彰显了?|奠定[了]?坚实基础|保驾护航|行业专家认为|"
@@ -645,7 +646,7 @@ def check_guide(work: Path) -> tuple[list[str], list[str]]:
             for tok in [t.strip() for t in figure.split("、") if t.strip()]:
                 kind = tok.split(":", 1)[0]
                 if kind not in LEGAL_FIGURES:
-                    issues.append(f"「{key}」图示记法非法：{tok}（类型词表：表/分层/甘特）")
+                    issues.append(f"「{key}」图示记法非法：{tok}（类型词表：{'/'.join(FIGURE_ORDER)}）")
         note = r[5] if len(r) > 5 else ""
         if NOTE_TOOL_RE.search(note):
             warnings.append(f"「{key}」缺口/备注列含脚本名或调用参数——该列会摘出独立展示给"
