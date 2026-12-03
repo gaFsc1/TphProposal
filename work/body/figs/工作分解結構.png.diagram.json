@@ -1,0 +1,8 @@
+{
+ "kind": "layered",
+ "engine": "matplotlib",
+ "font": "Noto Sans CJK SC",
+ "node": 9.0,
+ "width_cm": 15.0,
+ "height_cm": 14.7
+}

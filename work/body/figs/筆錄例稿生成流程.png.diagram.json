@@ -1,0 +1,9 @@
+{
+ "kind": "swimlane",
+ "engine": "matplotlib",
+ "font": "Noto Sans CJK SC",
+ "node": 9.0,
+ "edge_labels": 0,
+ "width_cm": 15.0,
+ "height_cm": 3.2
+}

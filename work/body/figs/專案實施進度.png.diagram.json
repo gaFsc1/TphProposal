@@ -1,0 +1,8 @@
+{
+ "kind": "gantt",
+ "engine": "matplotlib",
+ "font": "Noto Sans CJK SC",
+ "node": 9.0,
+ "width_cm": 15.0,
+ "height_cm": 17.1
+}
