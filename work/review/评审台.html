@@ -1,0 +1,1413 @@
+<!doctype html>
+<html lang="zh-CN" data-zcode-design>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>标书评审页面</title>
+<style>
+/* ===== 基底（自包含，无外部依赖；视觉对照桌面版 token：brand 青/danger 红/info 蓝/warning 琥珀） ===== */
+:root{
+  /* 方向A 纸感公文体：暖白纸面、墨色、宋体标题、细线、直角、零阴影 */
+  --brand:#135E58; --brand-soft:#135E580F; --danger:#A32B22; --danger-soft:#A32B220C;
+  --info:#4B5B63; --info-soft:#4B5B6310; --warn:#8A5A12; --warn-soft:#8A5A1214;
+  --ok:#3F6B3A; --ok-soft:#3F6B3A10;
+  --ink:#1B1A17; --ink-2:#54504A; --ink-3:#6E6A60;
+  --line:#DCD5C5; --line-strong:#B9B09A; --line-soft:#F2EDE2; --canvas:#FAF7F0; --card:#FFFDF8;
+  --r-lg:2px; --r-md:2px; --r-sm:2px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px;
+  --shadow-sm:none; --shadow-md:0 14px 36px #1B1A1724;
+  --ring:0 0 0 3px #135E5824;
+  --warn-line:#E2CFA6; --danger-line:#E6C0BB; --info-line:#C9CED0;
+  --warn-tint:#FBF4E4;
+  --brand-deep:#0F4C47; --warn-deep:#6F4508; --on-brand:#FFFDF8; --scrim:#1B1A1766;
+  --motion:.15s ease; --selection:#135E5824;
+  --serif:"Songti SC","Source Han Serif SC","Noto Serif CJK SC","SimSun",serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0;padding:0}
+body{font:14px/1.7 -apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:var(--ink);background:var(--canvas)}
+:where(button,input,select,textarea,summary,a,[tabindex]):focus-visible{outline:2px solid var(--brand);outline-offset:1px;border-radius:4px}
+input,select,textarea{transition:border-color var(--motion),box-shadow var(--motion)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms !important;transition-duration:.01ms !important}}
+button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select,textarea{font:inherit;color:var(--ink)}
+code{font-family:var(--mono);font-size:12px;background:var(--line-soft);padding:1px 5px;border-radius:var(--r-sm)}
+.num{font-variant-numeric:tabular-nums}
+/* ===== 顶栏 ===== */
+.topbar{display:flex;align-items:center;gap:12px;padding:0 24px;height:52px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+.topbar h1{font-family:var(--serif);font-size:15px;margin:0;font-weight:600;letter-spacing:.08em;display:flex;align-items:center;gap:9px;white-space:nowrap}
+.topbar .mark{width:22px;height:22px;flex:none;color:var(--ink)}
+.topbar .mark svg{display:block;width:100%;height:100%}
+.topbar .proj{color:var(--ink-2);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:34vw}
+.topbar .spacer{flex:1}
+.conn{font-size:12px;padding:2px 8px;border-radius:var(--r-sm);background:var(--ok-soft);color:var(--ok)}
+.conn.off{background:var(--warn-soft);color:var(--warn)}
+.conn.stale{background:var(--warn-soft);color:var(--warn);cursor:pointer;font-weight:600}
+.savestate{font-size:12px;color:var(--ink-2);display:inline-flex;align-items:center;gap:6px}
+.savestate .dot{width:7px;height:7px;border-radius:50%;background:var(--warn)}
+.savestate.saved .dot{background:var(--ok)}
+.savestate.saving .dot{background:var(--ink-3);animation:spin 1s linear infinite}
+.savestate.error{color:var(--danger)}
+.savestate .retry{text-decoration:underline;color:var(--danger)}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* ===== Tab ===== */
+.tabs{display:flex;gap:4px;padding:8px 24px 0;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:52px;z-index:39}
+.tabs button{padding:8px 16px;border-radius:var(--r-md) var(--r-md) 0 0;color:var(--ink-2);font-size:13px;border-bottom:2px solid transparent;transition:color var(--motion),border-color var(--motion);white-space:nowrap;flex:none}
+.tabs button:hover{color:var(--ink)}
+.tabs button.active{color:var(--brand);font-weight:600;border-bottom-color:var(--brand)}
+.tabs button .cnt{font-size:11px;background:var(--line-soft);border-radius:var(--r-sm);padding:0 6px;margin-left:4px;color:var(--ink-2)}
+.panel{display:none;padding:20px 24px;max-width:1200px;margin:0 auto}
+.panel.active{display:block;animation:panelIn .14s ease}
+@keyframes panelIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+/* ===== 通用块 ===== */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px 18px;margin-bottom:18px;box-shadow:var(--shadow-sm)}
+.card h3{margin:0 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line);font-family:var(--serif);font-size:16px;color:var(--ink);font-weight:600;letter-spacing:.01em;display:flex;align-items:center;gap:8px;flex-wrap:wrap;row-gap:4px}
+.card h3 .sub{color:var(--ink-3);font-weight:400;font-size:12px;font-family:var(--sans);letter-spacing:0}
+#todos .kvrow{padding:10px 0;border-bottom:1px solid var(--line);margin:0}
+#todos .kvrow:last-child{border-bottom:none}
+.muted{color:var(--ink-2)} .small{font-size:12px} .mono{font-family:var(--mono);font-size:12px}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--card);font-size:13px;transition:background-color var(--motion),border-color var(--motion),box-shadow var(--motion)}
+.btn:hover{background:var(--line-soft);border-color:var(--ink-3)}
+.btn:active{transform:translateY(.5px)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.btn.primary:hover{background:var(--brand-deep);border-color:var(--brand-deep)}
+.btn.warn{background:var(--warn);border-color:var(--warn);color:var(--on-brand)}
+.btn.warn:hover{background:var(--warn-deep);border-color:var(--warn-deep)}
+.btn.danger{color:var(--danger);border-color:var(--danger)}
+.btn.ghost{border-color:transparent}
+.btn.sm{padding:2px 8px;font-size:12px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.banner{display:flex;align-items:flex-start;gap:8px;border:1px solid var(--warn-line);background:var(--warn-soft);border-radius:var(--r-md);padding:10px 12px;font-size:12px;margin-bottom:12px;color:var(--ink)}
+.banner.danger{border-color:var(--danger-line);background:var(--danger-soft)}
+.banner.info{border-color:var(--info-line);background:var(--info-soft)}
+.banner .spacer{flex:1}
+/* 徽章（四色，对照桌面版） */
+.badge{display:inline-block;font-size:11px;font-weight:500;padding:0 6px;line-height:18px;border-radius:var(--r-sm);cursor:pointer;white-space:nowrap;letter-spacing:.02em}
+.badge.MAND{color:var(--danger);background:var(--danger-soft)}
+.badge.TPL{color:var(--info);background:var(--info-soft)}
+.badge.REQ{color:var(--brand);background:var(--brand-soft)}
+.badge.SCORE{color:var(--warn);background:var(--warn-soft)}
+.chip{display:inline-block;font-size:11px;padding:0 7px;line-height:19px;border-radius:var(--r-sm);border:1px solid var(--line);color:var(--ink-2);white-space:nowrap}
+.chip.warn{color:var(--warn);border-color:var(--warn);background:var(--warn-soft)}
+.chip.ok{color:var(--ok);border-color:var(--ok);background:var(--ok-soft)}
+.chip.brand{color:var(--brand);border-color:var(--brand);background:var(--brand-soft)}
+/* 徽章悬浮摘要（编号→人话的第一眼解释，点击前的预览） */
+#tip{position:fixed;z-index:80;max-width:380px;background:var(--card);border:1px solid var(--line-strong);border-radius:var(--r-md);box-shadow:var(--shadow-md);padding:10px 12px;font-size:12px;line-height:1.65}
+#tip .t-head{font-weight:600;margin-bottom:4px}
+#tip .t-code{color:var(--ink-3);font-family:var(--mono);font-weight:400;font-size:11px}
+#tip .t-quote{border-left:2px solid var(--line-strong);background:var(--line-soft);padding:6px 9px;margin:5px 0;border-radius:var(--r-sm)}
+#tip .t-src{color:var(--ink-3)}
+/* 首访引导条（localStorage 记已读） */
+.onboard{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--line-strong);background:var(--line-soft);border-radius:var(--r-md);padding:10px 14px;font-size:13px;max-width:1152px;margin:14px auto 0}
+.onboard b{font-weight:600}
+.onboard .x{color:var(--ink-3);font-size:14px;line-height:1.4;padding:0 2px}
+/* 目录树工具行常驻说明 */
+.tool-hint{font-size:12px;color:var(--ink-2);border-left:2px solid var(--brand);padding:2px 0 2px 10px;flex:1 1 320px;min-width:0}
+/* ===== 目录树 ===== */
+.tree-tools{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.tree-tools input[type=search]{flex:0 1 220px;padding:5px 10px;border:1px solid var(--line);border-radius:var(--r-md)}
+.matchcnt{font-size:12px;color:var(--ink-2)}
+.vol{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);margin-bottom:16px;box-shadow:var(--shadow-sm)}
+.vol-head{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.vol-head .vn{font-family:var(--serif);font-weight:600;font-size:16px;letter-spacing:.02em}
+.vol-head .vc{font-size:12px;color:var(--ink-2)}
+.vol-head .info-btn{width:20px;height:20px;border-radius:50%;border:1px solid var(--line);color:var(--ink-2);font-size:11px;line-height:1;text-align:center}
+.legend{padding:8px 14px;background:var(--line-soft);font-size:12px;color:var(--ink-2);display:flex;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);align-items:center}
+.legend .lead{font-weight:600}
+.legend .lg-act{color:var(--brand)}
+.scope{padding:8px 14px;font-size:12px;color:var(--ink-2)}
+.rows{padding:6px 8px 10px}
+.row{position:relative;border-radius:var(--r-md)}
+.row .line{display:flex;align-items:center;gap:4px;min-height:30px;padding:2px 6px;border-radius:var(--r-md);flex-wrap:wrap}
+.row .line:hover{background:var(--line-soft)}
+.row.drop-above>.line{box-shadow:inset 0 2px 0 var(--brand)}
+.row.drop-below>.line{box-shadow:inset 0 -2px 0 var(--brand)}
+.row.drop-inside>.line{outline:2px solid var(--brand);background:var(--brand-soft)}
+.row.dragging{opacity:.4}
+.row .tw{width:18px;flex:none;color:var(--ink-3);cursor:pointer;font-size:10px;text-align:center}
+.row .tw.nofill{visibility:hidden}
+.row .grip{cursor:grab;color:var(--ink-3);font-size:12px;padding:0 2px;user-select:none}
+.row .nm{cursor:default;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.row .nm input{width:280px;padding:2px 6px;border:1px solid var(--brand);border-radius:var(--r-sm)}
+.row .npre{font-size:11px;color:var(--ink-3);font-family:var(--mono);min-width:52px}
+.row .ovl{font-size:11px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:420px;margin-left:8px}
+.rowbtns{display:none;margin-left:auto;gap:2px}
+.row .line:hover .rowbtns{display:flex}
+.rowbtns button{padding:2px 7px;height:22px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--card);color:var(--ink-2);font-size:12px;line-height:1.4;white-space:nowrap}
+.rowbtns button:hover{background:var(--line-soft);color:var(--ink)}
+.rowbtns button.rb-del svg{display:inline-block;vertical-align:-2px;margin-right:3px}
+.rowbtns button.rb-del.arm{background:var(--danger);border-color:var(--danger);color:var(--on-brand)}
+.kids{margin-left:18px;border-left:1px dashed var(--line);padding-left:6px}
+.ctxmenu{position:fixed;z-index:100;background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--shadow-md);min-width:160px;padding:4px}
+.ctxmenu button{display:block;width:100%;text-align:left;padding:6px 12px;border-radius:var(--r-sm);font-size:13px}
+.ctxmenu button:hover{background:var(--line-soft)}
+.ctxmenu button:disabled{opacity:.35}
+.ctxmenu button.danger{color:var(--danger)}
+.ctxmenu button.danger:hover{background:var(--danger-soft)}
+.structbar{border:1px solid var(--warn-line);background:var(--warn-soft);border-radius:var(--r-md);padding:10px 12px;font-size:12px;margin-bottom:12px}
+.structbar.pulse{animation:pulse .45s ease 3}
+.card.pulse{animation:pulse .45s ease 3}
+@keyframes pulse{50%{outline:2px solid var(--warn)}}
+/* ===== 溯源弹窗 ===== */
+.mask{position:fixed;inset:0;background:var(--scrim);z-index:90;display:flex;align-items:flex-start;justify-content:center;padding:8vh 16px}
+.modal{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);max-width:640px;width:100%;max-height:76vh;overflow:auto;padding:18px 20px;box-shadow:var(--shadow-md)}
+.modal h4{margin:0 0 6px;font-family:var(--serif);font-size:16px;font-weight:600;letter-spacing:.01em}
+.modal .close{position:sticky;float:right;top:0;font-size:16px;color:var(--ink-3)}
+.modal .srctext{border-left:2px solid var(--line-strong);background:var(--line-soft);padding:10px 14px;border-radius:var(--r-sm);font-size:13px;margin:12px 0;white-space:pre-wrap;line-height:1.75}
+.ctxblk{border:1px solid var(--line);border-radius:var(--r-md);margin-top:10px;max-height:280px;overflow:auto;font-family:var(--mono);font-size:12px}
+.ctxblk .cl{display:flex;gap:10px;padding:1px 10px;white-space:pre-wrap}
+.ctxblk .cl .no{color:var(--ink-3);min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
+.ctxblk .cl.hit{background:var(--brand-soft);color:var(--brand);font-weight:600}
+/* ===== 写作指引 ===== */
+.gwrap{display:flex;gap:14px;align-items:flex-start}
+.gtree{flex:0 0 34%;min-width:240px;max-width:340px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:12px;box-shadow:var(--shadow-sm)}
+.gtree .search{width:100%;padding:5px 10px;border:1px solid var(--line);border-radius:var(--r-md);margin-bottom:8px}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.pills button{font-size:11px;padding:2px 9px;border-radius:var(--r-sm);border:1px solid var(--line);color:var(--ink-2)}
+.pills button.active{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.pills button.warnpill{border-color:var(--warn);color:var(--warn);background:var(--warn-soft)}
+.pills button.okpill{border-color:var(--ok);color:var(--ok);background:var(--ok-soft)}
+.pills button:disabled{opacity:.35}
+.gnode{display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:var(--r-sm);cursor:pointer;font-size:13px}
+.gnode:hover{background:var(--line-soft)}
+.gnode.sel{background:var(--brand-soft);color:var(--brand);font-weight:600}
+.gnode .dot{width:8px;height:8px;border-radius:50%;flex:none}
+.dot.pending{background:var(--ink-3)}
+.dot.unassigned{background:transparent;border:1.5px dashed var(--ink-3)}
+.dot.ok{background:var(--ok)}
+.dot.warn{background:var(--warn)}
+.gdetail{flex:1;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 16px;box-shadow:var(--shadow-sm)}
+.gdetail h3{margin:0 0 4px;font-family:var(--serif);font-size:17px;font-weight:600;letter-spacing:.01em}
+.block{margin-top:14px}
+.block .bt{font-size:12px;color:var(--ink-2);font-weight:600;margin-bottom:6px}
+.kvrow{font-size:13px;margin:0;padding:4px 0}
+.kvrow .k{color:var(--ink-2);display:inline-block;min-width:76px;margin-right:10px}
+.modechips{display:flex;flex-wrap:wrap;gap:8px}
+.modechips button{font-size:12px;padding:3px 11px;border-radius:var(--r-sm);border:1px solid var(--line);color:var(--ink-2)}
+.modechips button.on{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.modechips button.excl.on{background:var(--warn);border-color:var(--warn)}
+.gdetail input[type=text],.gdetail textarea{width:100%;padding:5px 10px;border:1px solid var(--line);border-radius:var(--r-md);font-size:13px}
+.gdetail input.bad{border-color:var(--danger);background:var(--danger-soft)}
+.gdetail textarea{min-height:60px;resize:vertical}
+.ferr{color:var(--danger);font-size:12px;margin-top:3px}
+.basisrow{border:none;background:var(--line-soft);border-radius:var(--r-md);padding:8px 10px;margin-top:6px;font-size:12px}
+.basisrow .bid{margin-right:6px}
+.basisrow .quote{color:var(--ink);margin-top:2px}
+.basisrow .src{color:var(--ink-3);margin-top:2px}
+.stance{display:inline-block;font-size:11px;padding:0 8px;line-height:20px;border-radius:var(--r-sm);background:var(--warn-soft);color:var(--warn);font-weight:600;margin-right:8px}
+.notegroups .ng{margin-top:6px;border:none;background:var(--line-soft);border-radius:var(--r-md);padding:8px 10px}
+.notegroups .ng summary{cursor:pointer;font-size:12px;font-weight:600;list-style:none;display:flex;align-items:center;gap:6px}
+.notegroups .ng summary::-webkit-details-marker{display:none}
+.notegroups .ng summary::before{content:"▸";color:var(--ink-3)}
+.notegroups .ng[open] summary::before{content:"▾"}
+.notegroups .warn summary{color:var(--warn)}
+.notegroups .info summary{color:var(--info)}
+.notegroups .ng .small{margin-top:4px}
+/* ===== 承诺 ===== */
+.promise{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 16px;margin-bottom:12px;box-shadow:var(--shadow-sm)}
+.promise.pending{border-color:var(--warn);background:var(--warn-tint)}
+.promise .head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.promise .item{font-family:var(--serif);font-weight:600;font-size:15px;letter-spacing:.01em}
+.promise .st{font-size:11px;padding:0 7px;border-radius:var(--r-sm);line-height:18px}
+.promise.filled .st{background:var(--ok-soft);color:var(--ok)}
+.promise.pending .st{background:var(--warn-soft);color:var(--warn)}
+.promise .body{display:flex;gap:14px;flex-wrap:wrap}
+.promise .col{flex:1 1 260px;min-width:240px}
+.promise .col .ct{font-size:12px;color:var(--ink-2);font-weight:600;margin-bottom:4px}
+.promise input[type=text]{width:100%;padding:6px 10px;border:1px solid var(--line);border-radius:var(--r-md)}
+.promise input.bad{border-color:var(--danger)}
+.promise .note{font-size:12px;color:var(--ink-2);margin-top:4px}
+/* ===== toast / 弹层 ===== */
+.toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:120;display:flex;flex-direction:column;gap:8px;align-items:center}
+.toast{background:var(--ink);color:var(--on-brand);border-radius:var(--r-md);padding:8px 16px;font-size:13px;max-width:70vw;box-shadow:var(--shadow-md)}
+.toast.err{background:var(--danger)}
+.report li{margin:3px 0;font-size:13px}
+.report .sec{font-weight:600;margin-top:10px;font-size:13px}
+/* ===== 窄屏（评审台以桌面为主；窄窗口重排而非缩放） ===== */
+@media (max-width:768px){
+  .row .line{flex-wrap:wrap;row-gap:3px;padding:6px;border-bottom:1px solid var(--line)}
+  .row .nm{flex:1 1 140px;min-width:0}
+  .row .line>.badge,.row .line>.chip{font-size:10px;line-height:16px;padding:0 4px}
+  .kids{margin-left:10px;padding-left:4px}
+  .tabs{padding:8px 10px 0;gap:2px}
+  .tabs button{flex:none;padding:8px 6px;font-size:12px;gap:3px}
+  .tabs button .cnt{font-size:10.5px;padding:0 4px}
+  .promise .col{flex:0 0 auto}
+  .gwrap{flex-direction:column}
+  .gtree{flex:none;max-width:none;width:100%}
+  .promise .body{flex-direction:column}
+  .promise .col{min-width:0}
+  .panel{padding:16px}
+  .row .ovl{display:none}
+  .onboard{margin:14px 16px 0}
+  .tool-hint{flex-basis:100%}
+  #tip{max-width:min(380px,86vw)}
+}
+::selection{background:var(--selection)}
+@media (max-width:768px){
+  .topbar{height:auto;min-height:52px;padding:8px 16px;flex-wrap:wrap;row-gap:6px}
+  .panel{padding:16px}
+  .tabs{position:static}
+  .topbar .proj{max-width:30vw}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <h1><span class="mark" aria-hidden="true"><svg viewBox="0 0 600 600" focusable="false"><path fill="currentColor" fill-rule="evenodd" d="M48.2 561.3C60.5 555.9 76.9 546 104 527.8C141.1 502.8 160 492.1 185.5 481.5C215.1 469.2 250 461.1 289.5 457.5C324.8 454.3 347.7 450.3 368 443.8C416.9 428.3 455.4 400.9 490.5 356.5C512 329.4 522.4 319 539.5 307.5C548.1 301.8 566.1 293 575.5 290C586.3 286.5 588.6 283.2 583.4 279.1C580.3 276.7 566.1 272 554.3 269.5L546 267.7L542.1 259.6C531.8 238.5 510.5 222 485.5 215.8C474.7 213.2 452.1 212.7 440.1 214.9C427.1 217.2 405.9 224.3 384.6 233.5C365.6 241.6 371.8 236.8 395 225.3C401.3 222.2 406.7 219.5 406.9 219.4C409.5 217.3 381.4 194 357.8 178.7C294.7 137.7 203 100.5 127 84.9C111 81.7 91.4 79 83.3 79C76.8 79 74.4 81.6 75.3 88C77.6 105.5 113.9 152.5 150.1 185L158.6 192.7L167.6 193.4C180 194.4 216 199.6 231 202.6C279.1 212.2 319.4 227.7 350.5 248.4C362.2 256.2 378.6 270.9 376.4 271.7C375.8 271.9 370.2 269.1 363.9 265.4C302 229.4 239.4 212 139 202.8C117.3 200.8 108.4 200.5 60.8 200.5C7.9 200.5 7.1 200.5 4.3 202.6C-2.6 207.7 1.3 215.3 21 235.1C63.2 277.6 128.1 316.3 191.2 336.6C201.2 339.8 201.3 339.9 197.4 348.6C174.2 401.7 131.1 443.6 67 475.6C52.5 482.8 29.4 493 14.7 498.5C12.1 499.5 9.4 501.2 8.9 502.2C6.4 506.9 11.2 512 18 512C32.8 512 95.6 490.1 113.9 478.6C116.3 477.1 118.4 476 118.6 476.3C119.7 477.3 73.3 520.4 42.2 547.3C30.8 557.1 29.2 560.1 33.1 563.3C36 565.6 39.6 565.2 48.2 561.3Z M145.5 465.7C160 452.8 182.4 429.7 191.8 418.2C208.5 397.6 225.7 369.3 232.5 350.8L234.2 346.1L248.4 346.7C272.1 347.7 290.8 343.7 305.7 334.4C313.1 329.8 319.4 323.6 318.7 321.7C318.2 320.2 312.9 320.3 297.2 322C282.9 323.6 262.6 322.4 242.5 319C187.8 309.5 118.6 278.4 74 243.2C63.7 235 47.8 220.1 48.4 219.1C49.2 217.9 110.8 221 138 223.6C240.1 233.3 314.5 256.4 363.9 293.7C369.6 298 374.9 301.9 375.6 302.5C376.4 303.1 382.2 301.7 393.2 298.2C429.9 286.6 458.3 283.1 490.5 286C507.1 287.5 511.6 288.1 522.8 289.9L533.2 291.5L524.8 295.8C507 305 491.3 317.7 463 346C433.9 375.1 416.7 388.4 391 401.8C359.1 418.5 329.7 426 271 432.5C224.3 437.8 194.9 446.3 153.5 466.6C146.3 470.1 139.8 473 139 472.9C138.2 472.9 141.1 469.7 145.5 465.7Z M488.7 277C480.9 270.9 486.2 257 496.3 257C507.1 257 512.4 269.8 504.5 276.8C501 279.8 492.4 279.9 488.7 277Z"/></svg></span>标书评审页面</h1>
+  <span class="proj" id="proj"></span>
+  <span class="spacer"></span>
+  <span class="savestate" id="savestate" hidden><span class="dot"></span><span id="savesxt"></span></span>
+  <span class="conn" id="datats" hidden title="页面打开时实时读取工作目录最新数据；页面保存落盘后，重新打开或刷新页面即最新"></span>
+  <span class="conn" id="conn">检测连接…</span>
+</header>
+
+<nav class="tabs" id="tabs" role="tablist">
+  <button data-tab="overview" class="active">总览</button>
+  <button data-tab="tree">目录树<span class="cnt" id="cnt-tree"></span></button>
+  <button data-tab="guide">写作指引<span class="cnt" id="cnt-guide"></span></button>
+  <button data-tab="promise">承诺清单<span class="cnt" id="cnt-promise"></span></button>
+</nav>
+
+<!-- 首访引导条：讲清「哪里能改」，localStorage 记已读，只出现一次 -->
+<div class="onboard" id="onboard" hidden>
+  <div style="flex:1"><b>这个页面你可以直接改：</b>目录树能增删、排序、改名（点任何彩色标签可看招标原文）；写法怎么调，在对话里说就行。</div>
+  <button class="btn sm" id="onboard-ok">知道了</button>
+  <button class="x" id="onboard-x" title="不再显示">✕</button>
+</div>
+
+<!-- 总览 -->
+<section class="panel active" id="panel-overview">
+  <div id="ov-banner"></div>
+  <div class="card"><h3>需要你确认的事 <span class="sub">逐条都在本页处理；不补充也能继续——缺失处会以 Word 批注标注在正文</span></h3><div id="todos"></div></div>
+  <div class="card" id="score-check" hidden><h3>目录体检 <span class="sub">未安排响应章节的评分项——漏排直接丢分；补章节进目录，或在来源标注里补该评分项编号</span></h3><div id="score-check-body"></div></div>
+  <div class="card"><h3>响应文件目录 <span class="sub"><span class="num" id="ov-tree-cnt">—</span> 章 · 页面上可直接调整</span></h3>
+    <p class="small muted" style="margin:0 0 10px">这就是将来整本 Word 文档的章节结构——顺序、层级、增删、改名都在目录树里改，保存后写作按新目录进行。</p>
+    <button class="btn primary" id="ov-tree-go">去查看和调整 →</button>
+  </div>
+  <div class="card"><h3>招标文件分析报告 <span class="sub">只读快照，可转发可打印——分析内容全量在报告页</span></h3>
+    <p class="small muted" id="report-stats" style="margin:0 0 10px">—</p>
+    <a class="btn primary" id="report-link" href="招标文件分析报告.html">打开报告页面 →</a>
+  </div>
+  <div class="card"><h3>写作进度 <span class="sub">打开期间自动刷新（数据变化才重载）；确认动作都在评审页面做</span></h3>
+    <p class="small muted" id="progress-stats" style="margin:0 0 10px">—</p>
+    <a class="btn" id="progress-link" href="写作进度.html">打开进度面板 →</a>
+  </div>
+</section>
+
+<!-- 目录树 -->
+<section class="panel" id="panel-tree">
+  <div id="tree-banner"></div>
+  <div class="tree-tools">
+    <button class="btn primary" id="tree-edit-btn">编辑目录</button>
+    <button class="btn" id="tree-done-btn" hidden>完成编辑</button>
+    <span class="savestate" id="tree-savestate" hidden><span class="dot"></span><span></span></span>
+    <span id="tree-hint" class="small muted" hidden>拖拽移动（上/下插入、中间并入） · 双击名称改名 · 右键更多操作</span>
+    <span class="tool-hint">目录＝将来整本 Word 文档的章节骨架：增删、排序、改名都在这里改，保存后写作按新目录进行</span>
+    <span class="spacer" style="flex:1"></span>
+    <span class="matchcnt" id="tree-match" hidden></span>
+    <input type="search" id="tree-search" placeholder="搜索目录…">
+    <select id="num-sel" title="编号在生成整本 Word 时套用；此处目录树实时预览编号效果">
+      <option value="chapter">第一章 + 1.1</option>
+      <option value="decimal">1 + 1.1</option>
+      <option value="gov">一、（一）1.</option>
+      <option value="none">不编号</option>
+    </select>
+  </div>
+  <div id="structbar-slot"></div>
+  <div id="volumes"></div>
+</section>
+
+<!-- 写作指引 -->
+<section class="panel" id="panel-guide">
+  <div id="guide-banner"></div>
+  <div class="tree-tools">
+    <span class="small muted" style="align-self:center">指引只读——要调整某节写法（复用素材 / 按招标格式填 / 新写），直接在对话里说。</span>
+    <span class="savestate" id="guide-savestate" hidden><span class="dot"></span><span></span></span>
+    <span class="spacer" style="flex:1"></span>
+  </div>
+  <div class="gwrap">
+    <div class="gtree">
+      <input type="search" class="search" id="guide-search" placeholder="搜索章节">
+      <div class="pills" id="guide-pills"></div>
+      <div id="guide-tree"></div>
+      <div id="guide-offtree"></div>
+    </div>
+    <div class="gdetail" id="guide-detail"></div>
+  </div>
+</section>
+
+<!-- 承诺清单 -->
+<section class="panel" id="panel-promise">
+  <div class="tree-tools">
+    <span class="small muted" style="align-self:center">清单只读——要给值或改值直接在对话里说（如：工期 12 个月）；助手填入后本页刷新可见。</span>
+    <span class="savestate" id="promise-savestate" hidden><span class="dot"></span><span></span></span>
+    <span class="spacer" style="flex:1"></span>
+  </div>
+  <div id="promises"></div>
+</section>
+
+<div class="toasts" id="toasts"></div>
+<div id="modal-slot"></div>
+
+<script type="application/json" id="review-data">{"generated_at": "2026-12-03 21:40", "project": {"项目名称": "臺灣高等檢察署115年度「檢察 AI 偵查文書輔助應用服務」建置案", "招标编号": "未發現（CLAR-01）"}, "volumes": [{"name": "建議書", "scope": "整冊合併：依徵求說明書6.1建議書大綱十章撰寫（6.建議書徵求說明書 .pdf L1897-L2007），使用者確認單一建議書冊；涵蓋技術、管理、商業條款、創意、CSR、專案與維護成本及附錄。章節名稱與順序照大綱原文，僅以下三處加字區分同名節點：4.1「專案時程規劃」、6.1「創意建議」、8.1/8.2與9.1/9.2加註（專案成本）（維護成本）。各章之下的展開與附錄證明文件依資誠食藥署建議書慣例。", "nodes": [{"text": "封面", "src": ["MAND-01"], "desc": {"交付形态": "正文编写", "归位理由": "招標規定封面註明廠商名稱、專案名稱及提交日期", "理由来源": "MAND-01", "概述": "依資誠慣例排版：專案名稱、投標廠商、機構負責人、聯絡人、提交日期（招標未給格式樣例）"}, "children": []}, {"text": "評選項目與建議書頁次對照表", "src": ["MAND-03", "TPL-01", "SCORE-07"], "desc": {"交付形态": "模板或附件填充", "归位理由": "招標規定置於封面次頁", "理由来源": "MAND-03, TPL-01, SCORE-07", "概述": "依附件8-3欄位填寫各評選項目之廠商說明與建議書頁次，頁次於合冊後回填 ⚠待澄清：正文稱附件8-2（CLAR-03）"}, "children": []}, {"text": "重要聲明", "src": [], "desc": {"交付形态": "正文编写", "归位理由": "過渡章節（資誠建議書慣例之法律聲明頁）", "理由来源": "", "概述": "資誠標準保密與使用限制聲明"}, "children": []}, {"text": "目錄", "src": ["MAND-02"], "desc": {"交付形态": "模板或附件填充", "归位理由": "招標規定詳列綱要、附件及頁次", "理由来源": "MAND-02", "概述": "合冊機械生成，不寫節文件"}, "children": []}, {"text": "概述", "src": ["MAND-04"], "desc": {"交付形态": "目录容器", "归位理由": "建議書大綱第一章", "理由来源": "MAND-04", "概述": "收納緣起與目的"}, "children": [{"text": "緣起", "src": ["MAND-04", "REQ-16", "REQ-37"], "desc": {"交付形态": "正文编写", "归位理由": "大綱1.1", "理由来源": "MAND-04", "概述": "說明偵查文書時效與專業壓力、通用 LLM 幻覺風險及資料安全限制，引出本案"}, "children": []}, {"text": "目的", "src": ["MAND-04", "SCORE-01"], "desc": {"交付形态": "正文编写", "归位理由": "大綱1.2", "理由来源": "MAND-04, SCORE-01", "概述": "說明輔助偵查、提升效率、確保正確、兼顧安全之建置目的與本團隊對本案之瞭解"}, "children": []}]}, {"text": "專案說明", "src": ["MAND-05"], "desc": {"交付形态": "目录容器", "归位理由": "建議書大綱第二章", "理由来源": "MAND-05", "概述": "收納專案名稱、目標、範圍、時程、費用"}, "children": [{"text": "專案名稱", "src": ["MAND-05"], "desc": {"交付形态": "正文编写", "归位理由": "大綱2.1", "理由来源": "MAND-05", "概述": "載明本案全名"}, "children": []}, {"text": "專案目標", "src": ["MAND-05", "SCORE-01"], "desc": {"交付形态": "正文编写", "归位理由": "大綱2.2", "理由来源": "MAND-05, SCORE-01", "概述": "對應徵求說明書2.1五項目標逐項回應"}, "children": []}, {"text": "專案範圍", "src": ["MAND-05", "REQ-01", "REQ-02", "REQ-03", "REQ-04", "REQ-05", "REQ-06", "REQ-07"], "desc": {"交付形态": "正文编写", "归位理由": "大綱2.3", "理由来源": "MAND-05", "概述": "對應2.2七項範圍，並界定本署提供硬體不在範圍"}, "children": []}, {"text": "專案時程", "src": ["MAND-05", "REQ-60"], "desc": {"交付形态": "正文编写", "归位理由": "大綱2.4", "理由来源": "MAND-05", "概述": "180日曆天與硬體就緒後150日曆天兩段時程總覽，細節見管理建議"}, "children": []}, {"text": "專案費用", "src": ["MAND-05", "SCORE-06"], "desc": {"交付形态": "正文编写", "归位理由": "大綱2.5", "理由来源": "MAND-05, SCORE-06", "概述": "費用總額摘要，明細見專案成本建議 ⚠待澄清：2.5與8.1分工（CLAR-05）"}, "children": []}]}, {"text": "技術建議", "src": ["MAND-06", "SCORE-01"], "desc": {"交付形态": "目录容器", "归位理由": "建議書大綱第三章，技術配分36分", "理由来源": "MAND-06, SCORE-01", "概述": "收納需求解決方法、技術工具、架構、特性與效益"}, "children": [{"text": "系統需求及解決方法概述", "src": ["MAND-06"], "desc": {"交付形态": "目录容器", "归位理由": "大綱3.1", "理由来源": "MAND-06", "概述": "收納六項系統需求之解決方法"}, "children": [{"text": "系統功能需求", "src": ["MAND-06", "REQ-19", "REQ-20", "REQ-21", "REQ-22"], "desc": {"交付形态": "目录容器", "归位理由": "大綱3.1.1，須說明各功能之處理方式", "理由来源": "MAND-06", "概述": "依功能表逐項說明處理方式"}, "children": [{"text": "偵查書類AI輔助生成（羈押聲請書）", "src": ["REQ-01", "REQ-19", "REQ-31", "REQ-32", "REQ-33", "REQ-34", "REQ-35", "REQ-78"], "desc": {"交付形态": "正文编写", "归位理由": "核心功能", "理由来源": "REQ-01", "概述": "生成入口、輸入與法源檢索、刑事訴訟法第101條及第101條之1要件分項論述、結構化欄位、引用驗證與人工最終審核"}, "children": []}, {"text": "筆錄例稿AI輔助生成", "src": ["REQ-02", "REQ-20"], "desc": {"交付形态": "正文编写", "归位理由": "功能表第2項", "理由来源": "REQ-02", "概述": "問題綱要與詢問／訊問例稿生成、編修及確認流程"}, "children": []}, {"text": "文件及資料處理", "src": ["REQ-03", "REQ-17", "REQ-21", "REQ-79"], "desc": {"交付形态": "正文编写", "归位理由": "功能表第3項", "理由来源": "REQ-03", "概述": "OCR、文字擷取、結構化處理與頁次位置保留，支援數百至數千頁卷證"}, "children": []}, {"text": "地端部署與資訊安全功能", "src": ["REQ-04", "REQ-22", "REQ-12"], "desc": {"交付形态": "正文编写", "归位理由": "功能表第4項", "理由来源": "REQ-04", "概述": "受控環境部署、既有帳號介接、操作及稽核紀錄、保固期遷移重部署"}, "children": []}, {"text": "維運支援服務功能", "src": ["REQ-46", "REQ-53", "REQ-23", "REQ-24", "REQ-25", "REQ-26", "REQ-27", "REQ-28", "REQ-29", "REQ-30"], "desc": {"交付形态": "正文编写", "归位理由": "功能表第5至13項", "理由来源": "REQ-46", "概述": "電話諮詢、故障排除、駐點資訊服務、網路安全、保密、業務檢查報告、災害回復與備份維護"}, "children": []}]}, {"text": "系統技術需求", "src": ["MAND-06", "REQ-41", "REQ-42", "REQ-43", "REQ-44", "REQ-45", "REQ-36", "REQ-14", "REQ-38"], "desc": {"交付形态": "正文编写", "归位理由": "大綱3.1.2", "理由来源": "MAND-06", "概述": "文件製作、開發工具、法令與政府 AI 規範遵循、模型及元件來源限制與清單"}, "children": []}, {"text": "系統環境需求", "src": ["MAND-06", "REQ-54", "REQ-55", "REQ-56", "REQ-11"], "desc": {"交付形态": "正文编写", "归位理由": "大綱3.1.3，須說明硬體設備符合環境需求", "理由来源": "MAND-06", "概述": "伺服器端與使用者端軟硬體環境、開發期自備封閉運算環境 ⚠待澄清：GPU 規格（CLAR-08）"}, "children": []}, {"text": "系統操作需求", "src": ["MAND-06", "REQ-40"], "desc": {"交付形态": "正文编写", "归位理由": "大綱3.1.4，須以簡單畫面說明操作方式", "理由来源": "MAND-06", "概述": "以示意畫面說明主要操作流程與訊息提示"}, "children": []}, {"text": "系統支援軟體需求", "src": ["MAND-06", "REQ-44", "REQ-54"], "desc": {"交付形态": "正文编写", "归位理由": "大綱3.1.5", "理由来源": "MAND-06", "概述": "運作及維護所需軟體與授權清單"}, "children": []}, {"text": "系統通訊需求", "src": ["MAND-06", "REQ-13", "REQ-48", "REQ-59"], "desc": {"交付形态": "正文编写", "归位理由": "大綱3.1.6", "理由来源": "MAND-06", "概述": "內外部介面資料傳輸方式、TLS 加密、OpenAI 相容 API 服務端點"}, "children": []}]}, {"text": "方法、技術及工具", "src": ["MAND-06", "SCORE-01"], "desc": {"交付形态": "目录容器", "归位理由": "大綱3.2，評分重點「使用之技術、方法及工具」", "理由来源": "MAND-06, SCORE-01", "概述": "收納開發方法、工具、測試、資料庫與安全控管"}, "children": [{"text": "開發方法與關鍵技術", "src": ["MAND-06", "REQ-16", "REQ-15", "REQ-39"], "desc": {"交付形态": "正文编写", "归位理由": "大綱3.2.1", "理由来源": "MAND-06", "概述": "RAG 來源標註、法律知識建置、提示注入防護、模型可替換設計"}, "children": []}, {"text": "應用軟體開發工具", "src": ["MAND-06", "REQ-42"], "desc": {"交付形态": "正文编写", "归位理由": "大綱3.2.2", "理由来源": "MAND-06", "概述": "主要框架、語言及版本"}, "children": []}, {"text": "應用軟體測試工具與方法", "src": ["MAND-06", "REQ-64", "REQ-80", "REQ-52", "REQ-86"], "desc": {"交付形态": "正文编写", "归位理由": "大綱3.2.3", "理由来源": "MAND-06", "概述": "測試計畫、自動化測試、AI 品質驗證與 OWASP 檢測"}, "children": []}, {"text": "資料庫系統", "src": ["MAND-06", "REQ-43"], "desc": {"交付形态": "正文编写", "归位理由": "大綱3.2.4，須說明使用之資料庫及優缺點", "理由来源": "MAND-06", "概述": "關聯式資料庫、向量資料庫與檢索引擎選型與比較"}, "children": []}, {"text": "安全控管", "src": ["MAND-06", "SCORE-01"], "desc": {"交付形态": "目录容器", "归位理由": "大綱3.2.5，評分重點資安策略與備援回復", "理由来源": "MAND-06, SCORE-01", "概述": "收納回復、備援、存取控制與資安防護"}, "children": [{"text": "回復處理方法", "src": ["REQ-49", "REQ-74"], "desc": {"交付形态": "正文编写", "归位理由": "大綱3.2.5.1", "理由来源": "REQ-49", "概述": "故障回復程序與災害復原演練"}, "children": []}, {"text": "資料備援方式", "src": ["REQ-49", "REQ-30"], "desc": {"交付形态": "正文编写", "归位理由": "大綱3.2.5.2", "理由来源": "REQ-49", "概述": "程式及資料庫備份策略"}, "children": []}, {"text": "系統及資料庫存取安全控制及加密能力", "src": ["REQ-50", "REQ-51", "REQ-48"], "desc": {"交付形态": "正文编写", "归位理由": "大綱3.2.5.3", "理由来源": "REQ-50", "概述": "身分驗證、密碼原則、稽核紀錄、傳輸與儲存加密"}, "children": []}, {"text": "資安防護能力", "src": ["REQ-47", "REQ-05", "REQ-52", "REQ-57", "REQ-58"], "desc": {"交付形态": "正文编写", "归位理由": "大綱3.2.5.4，須檢附防護基準規劃與自我評估表", "理由来源": "REQ-47", "概述": "中級防護基準、第三方資安檢測含 AI 應用安全測試、資料不出境，引附錄附件"}, "children": []}]}]}, {"text": "架構設計", "src": ["MAND-06", "SCORE-01"], "desc": {"交付形态": "目录容器", "归位理由": "大綱3.3，評分重點軟硬體架構規劃", "理由来源": "MAND-06, SCORE-01", "概述": "收納架構、可行性、業務符合度與擴充性"}, "children": [{"text": "系統架構", "src": ["REQ-13", "REQ-54", "REQ-59"], "desc": {"交付形态": "正文编写", "归位理由": "大綱3.3.1", "理由来源": "REQ-13", "概述": "部署、網路、資料流向、儲存位置及 AI 推論架構圖"}, "children": []}, {"text": "系統架構可行性", "src": ["REQ-18", "REQ-56"], "desc": {"交付形态": "正文编写", "归位理由": "大綱3.3.2", "理由来源": "REQ-18", "概述": "容量規劃與30人並行推論可行性 ⚠待澄清：GPU 規格（CLAR-08）"}, "children": []}, {"text": "能否符合業務的特性", "src": ["REQ-35", "REQ-37", "REQ-45"], "desc": {"交付形态": "正文编写", "归位理由": "大綱3.3.3", "理由来源": "REQ-35", "概述": "對應偵查時效、偵查不公開與人工最終審核之業務特性"}, "children": []}, {"text": "系統的架構是否具彈性及擴充性", "src": ["REQ-15", "REQ-39"], "desc": {"交付形态": "正文编写", "归位理由": "大綱3.3.4", "理由来源": "REQ-15", "概述": "模組化、模型可替換與未來擴充其他偵查文書"}, "children": []}]}, {"text": "系統特性", "src": ["MAND-06", "REQ-77", "REQ-78", "SCORE-01"], "desc": {"交付形态": "正文编写", "归位理由": "大綱3.4，評分重點回應速度預估承諾及檢驗方式", "理由来源": "MAND-06, SCORE-01", "概述": "回應速度、引用正確率、可追溯性之承諾與檢驗方式 ⚠待澄清：效能承諾數值（CLAR-07）"}, "children": []}, {"text": "預期效益", "src": ["MAND-06", "SCORE-01"], "desc": {"交付形态": "正文编写", "归位理由": "大綱3.5，評分重點預期效益及未來發展", "理由来源": "MAND-06, SCORE-01", "概述": "效率、正確性、安全三面向效益與未來發展"}, "children": []}]}, {"text": "管理建議", "src": ["MAND-07", "SCORE-02"], "desc": {"交付形态": "目录容器", "归位理由": "建議書大綱第四章，管理配分25分", "理由来源": "MAND-07, SCORE-02", "概述": "收納時程、規劃、人員、異動、保固、訓練、服務水準"}, "children": [{"text": "專案時程規劃", "src": ["MAND-07", "REQ-60"], "desc": {"交付形态": "目录容器", "归位理由": "大綱4.1（與2.4同名，加字區分）", "理由来源": "MAND-07", "概述": "收納工作項目、查核點與交付"}, "children": [{"text": "工作項目劃分", "src": ["REQ-60", "REQ-10"], "desc": {"交付形态": "正文编写", "归位理由": "大綱4.1.1", "理由来源": "REQ-60", "概述": "WBS 工作項目劃分"}, "children": []}, {"text": "工作時程與重要查核點", "src": ["REQ-60", "REQ-63"], "desc": {"交付形态": "正文编写", "归位理由": "大綱4.1.2", "理由来源": "REQ-60", "概述": "甘特圖與查核點"}, "children": []}, {"text": "交付項目與日期", "src": ["REQ-61", "REQ-62", "REQ-64", "REQ-65", "REQ-66", "REQ-67", "REQ-68", "REQ-83", "REQ-85"], "desc": {"交付形态": "模板或附件填充", "归位理由": "大綱4.1.3", "理由来源": "REQ-61", "概述": "依期程表1至12列交付項目與期限 ⚠待澄清：付款期程對應（CLAR-04）"}, "children": []}]}, {"text": "專案規劃（包括專案管理、建構管理及品質保證）", "src": ["MAND-07", "REQ-10", "REQ-69", "SCORE-02"], "desc": {"交付形态": "正文编写", "归位理由": "大綱4.2", "理由来源": "MAND-07, SCORE-02", "概述": "專案組織職掌、建構管理、品質保證與獨立驗證確認小組"}, "children": []}, {"text": "專案人員及經歷", "src": ["MAND-07", "REQ-08", "REQ-70", "REQ-71", "REQ-72", "SCORE-02"], "desc": {"交付形态": "目录容器", "归位理由": "大綱4.3", "理由来源": "MAND-07, SCORE-02", "概述": "依資誠慣例展開組織、優勢與成員經歷"}, "children": [{"text": "專案團隊組織結構", "src": ["REQ-08", "REQ-70", "REQ-09"], "desc": {"交付形态": "正文编写", "归位理由": "資誠慣例：組織圖與成員任務表", "理由来源": "REQ-08", "概述": "組織圖、職稱與人數對照3.5.3表列13類角色"}, "children": []}, {"text": "專案團隊優勢說明", "src": ["REQ-08", "SCORE-02"], "desc": {"交付形态": "正文编写", "归位理由": "資誠慣例：團隊優勢", "理由来源": "SCORE-02", "概述": "團隊於政府專案、AI 與資安之優勢"}, "children": []}, {"text": "主要成員經歷", "src": ["REQ-08", "REQ-71"], "desc": {"交付形态": "模板或附件填充", "归位理由": "資誠慣例：成員經歷表", "理由来源": "REQ-08", "概述": "每位成員姓名、職稱、學歷、專長、參與專案；含備援人力 ⚠待澄清：備援是否列名（CLAR-12）"}, "children": []}]}, {"text": "需求異動管理", "src": ["MAND-07", "REQ-73", "SCORE-02"], "desc": {"交付形态": "正文编写", "归位理由": "大綱4.4，須說明以何軟體或工具管控", "理由来源": "MAND-07, SCORE-02", "概述": "異動流程、5%計算與管控工具"}, "children": []}, {"text": "保固方式", "src": ["MAND-07", "REQ-74", "REQ-84", "REQ-81", "SCORE-02"], "desc": {"交付形态": "正文编写", "归位理由": "大綱4.5", "理由来源": "MAND-07, SCORE-02", "概述": "二年保固範圍、回應時限、新版本派送方式"}, "children": []}, {"text": "教育訓練", "src": ["MAND-07", "REQ-75", "SCORE-02"], "desc": {"交付形态": "正文编写", "归位理由": "大綱4.6", "理由来源": "MAND-07, SCORE-02", "概述": "至少4場訓練規劃、教材與成果文件 ⚠待澄清：計價方式（CLAR-11）"}, "children": []}, {"text": "服務水準協定", "src": ["MAND-07", "REQ-76", "REQ-77", "REQ-78", "REQ-79", "SCORE-02"], "desc": {"交付形态": "正文编写", "归位理由": "大綱4.7", "理由来源": "MAND-07, SCORE-02", "概述": "可用率、到場回復時限、效能與正確率基準及量測方式 ⚠待澄清：時限口徑（CLAR-10）"}, "children": []}]}, {"text": "商業條款及風險評估", "src": ["MAND-08", "SCORE-03"], "desc": {"交付形态": "目录容器", "归位理由": "建議書大綱第五章", "理由来源": "MAND-08, SCORE-03", "概述": "收納廠商績效及風險管理"}, "children": [{"text": "廠商績效及履約能力", "src": ["MAND-08", "SCORE-03"], "desc": {"交付形态": "目录容器", "归位理由": "大綱5.1", "理由来源": "MAND-08, SCORE-03", "概述": "收納六項廠商能力說明"}, "children": [{"text": "公司資源及支援能力", "src": ["SCORE-03"], "desc": {"交付形态": "正文编写", "归位理由": "大綱5.1.1", "理由来源": "SCORE-03", "概述": "組織型態、員工人數與支援資源"}, "children": []}, {"text": "公司整體說明、財務及商譽", "src": ["SCORE-03"], "desc": {"交付形态": "正文编写", "归位理由": "大綱5.1.2", "理由来源": "SCORE-03", "概述": "含最近三年軟體開發平均營業額"}, "children": []}, {"text": "相關專案經驗或實績", "src": ["SCORE-03"], "desc": {"交付形态": "混合", "归位理由": "大綱5.1.3，須檢附佐證（如契約影本）", "理由来源": "SCORE-03", "概述": "最近三年相關專案名稱、經驗及績效，依資誠慣例以實績表呈現"}, "children": []}, {"text": "政府專案經驗", "src": ["SCORE-03"], "desc": {"交付形态": "模板或附件填充", "归位理由": "大綱5.1.4", "理由来源": "SCORE-03", "概述": "專案名稱、合約金額、類型、諮詢對象及聯絡電話"}, "children": []}, {"text": "履約品質（效率、勞僱關係）", "src": ["SCORE-03"], "desc": {"交付形态": "正文编写", "归位理由": "大綱5.1.5", "理由来源": "SCORE-03", "概述": "如期履約、成本控制、勞資關係"}, "children": []}, {"text": "買方反應", "src": ["SCORE-03"], "desc": {"交付形态": "正文编写", "归位理由": "大綱5.1.6", "理由来源": "SCORE-03", "概述": "買方評價與證明文件"}, "children": []}]}, {"text": "風險管理", "src": ["MAND-08", "REQ-82"], "desc": {"交付形态": "正文编写", "归位理由": "大綱5.2", "理由来源": "MAND-08", "概述": "無法準時完成各期程時之作為與風險矩陣"}, "children": []}]}, {"text": "創意", "src": ["MAND-09", "SCORE-04"], "desc": {"交付形态": "目录容器", "归位理由": "建議書大綱第六章，配分8分", "理由来源": "MAND-09, SCORE-04", "概述": "收納創意建議"}, "children": [{"text": "創意建議", "src": ["MAND-09", "REQ-87", "SCORE-04"], "desc": {"交付形态": "正文编写", "归位理由": "大綱6.1（與章名同名，加字區分）", "理由来源": "MAND-09, SCORE-04", "概述": "與採購標的有關之創意，經本署同意後採行"}, "children": []}]}, {"text": "廠商企業社會責任（CSR）指標", "src": ["MAND-10", "SCORE-05"], "desc": {"交付形态": "目录容器", "归位理由": "建議書大綱第七章，配分3分", "理由来源": "MAND-10, SCORE-05", "概述": "收納三項指標"}, "children": [{"text": "為員工加薪", "src": ["MAND-10", "REQ-88"], "desc": {"交付形态": "正文编写", "归位理由": "大綱7.1", "理由来源": "MAND-10", "概述": "近一年普遍性加薪及履約期間薪資超過最低工資1.1倍承諾"}, "children": []}, {"text": "提供員工「工作與生活平衡」措施", "src": ["MAND-10", "REQ-88"], "desc": {"交付形态": "正文编写", "归位理由": "大綱7.2", "理由来源": "MAND-10", "概述": "友善家庭等措施"}, "children": []}, {"text": "辦理綠色採購", "src": ["MAND-10", "REQ-88"], "desc": {"交付形态": "正文编写", "归位理由": "大綱7.3", "理由来源": "MAND-10", "概述": "綠色採購申報情形"}, "children": []}]}, {"text": "專案成本建議", "src": ["MAND-11", "SCORE-06"], "desc": {"交付形态": "目录容器", "归位理由": "建議書大綱第八章", "理由来源": "MAND-11, SCORE-06", "概述": "收納成本分析與變更需求"}, "children": [{"text": "成本分析（專案成本）", "src": ["MAND-11", "REQ-89", "TPL-05"], "desc": {"交付形态": "模板或附件填充", "归位理由": "大綱8.1（與9.1同名，加字區分）", "理由来源": "MAND-11, TPL-05", "概述": "人事、系統軟體、其他費用與總計大寫 ⚠待澄清：價格評分方式（CLAR-06）"}, "children": []}, {"text": "變更需求（專案成本）", "src": ["MAND-11", "REQ-89"], "desc": {"交付形态": "正文编写", "归位理由": "大綱8.2", "理由来源": "MAND-11", "概述": "需求變更時之費用因應"}, "children": []}]}, {"text": "維護成本建議", "src": ["MAND-12", "SCORE-06"], "desc": {"交付形态": "目录容器", "归位理由": "建議書大綱第九章", "理由来源": "MAND-12, SCORE-06", "概述": "收納維護成本分析與變更需求"}, "children": [{"text": "成本分析（維護成本）", "src": ["MAND-12", "REQ-90", "TPL-06"], "desc": {"交付形态": "模板或附件填充", "归位理由": "大綱9.1", "理由来源": "MAND-12, TPL-06", "概述": "維護人事費不得超出開發推廣金額10% ⚠待澄清：維護期間範圍（CLAR-05）"}, "children": []}, {"text": "變更需求（維護成本）", "src": ["MAND-12", "REQ-90"], "desc": {"交付形态": "正文编写", "归位理由": "大綱9.2", "理由来源": "MAND-12", "概述": "超出5%時之解決程序"}, "children": []}]}, {"text": "附錄", "src": ["MAND-13"], "desc": {"交付形态": "目录容器", "归位理由": "建議書大綱第十章", "理由来源": "MAND-13", "概述": "收納證明文件與資安附件"}, "children": [{"text": "專案工作人員資歷證明文件", "src": ["MAND-13"], "desc": {"交付形态": "混合", "归位理由": "大綱第十章規定", "理由来源": "MAND-13", "概述": "扣繳憑單、工作證明或廠商切結書"}, "children": []}, {"text": "資通系統防護基準規劃（附件8-12）", "src": ["TPL-02"], "desc": {"交付形态": "正文编写", "归位理由": "3.2.5.4規定檢附", "理由来源": "TPL-02", "概述": "依附件8-12格式逐項填寫規劃作法（樣式來源為 PDF，照樣重製） ⚠待澄清：正文稱8-11（CLAR-03）"}, "children": []}, {"text": "資通系統防護基準查檢表（技術面）（附件8-13）", "src": ["TPL-04"], "desc": {"交付形态": "正文编写", "归位理由": "評分表應提證明文件", "理由来源": "TPL-04", "概述": "依附件8-13格式填寫 ⚠待澄清：是否須隨建議書提交（CLAR-03）"}, "children": []}, {"text": "相關資安管理作業自我評估表（附件8-14）", "src": ["TPL-03"], "desc": {"交付形态": "正文编写", "归位理由": "3.2.5.4規定檢附", "理由来源": "TPL-03", "概述": "依附件8-14格式填寫 ⚠待澄清：正文稱8-13（CLAR-03）"}, "children": []}, {"text": "語言模型及軟體元件來源清單暨切結", "src": ["REQ-14", "REQ-38"], "desc": {"交付形态": "正文编写", "归位理由": "須於建議書列明並出具切結", "理由来源": "REQ-14", "概述": "語言模型、主要元件及套件之名稱、版本、來源與非大陸地區來源切結"}, "children": []}, {"text": "CSR佐證文件", "src": ["REQ-88"], "desc": {"交付形态": "混合", "归位理由": "資誠慣例：CSR證明文件附件", "理由来源": "REQ-88", "概述": "加薪證明、工作與生活平衡措施證明、綠色採購金額證明"}, "children": []}, {"text": "廠商認證與證照", "src": ["SCORE-02"], "desc": {"交付形态": "混合", "归位理由": "資誠慣例：認證證照附件；評分重點含原廠技術認證", "理由来源": "SCORE-02", "概述": "ISO 27001等機構認證及成員技術證照"}, "children": []}]}]}], "base": {"outline": "b6939f2a0dde504f29bde148a28a9a1db3c8b820370e02c86070ea0beb98a6cd", "guide": "", "promise": "d2bef1f737db8b8cb316a317aca3b3ea1e72b4a404091d017a02192a1240b5c9"}, "guide": {"rows": []}, "promise": {"rows": [{"item": "投标人名称", "value": "資誠（PwC Taiwan）——參照食藥署建議書投標廠商「資誠聯合會計師事務所」", "note": "用戶補充；本案是否改以資誠企業管理顧問股份有限公司名義投標待確認"}, {"item": "公司與人員資料來源", "value": "[資誠PwC]食藥署116TFDA-DSC-010_20261122_v0.5.docx", "note": "用戶補充；人員名單可另行增加"}]}, "clar": {"items": [{"id": "CLAR-01", "type": "缺失", "question": "本文件未載投標廠商資格、押標金、遞交截止／開標時間、預算金額及案號；僅有評選方式（6.建議書徵求說明書 .pdf L2272-L2330）。", "impact": "資格文件冊、廢標清單完整性、時程規劃", "action": "向機關確認是否另有招標公告或投標須知，並請使用者補提供。"}, {"id": "CLAR-02", "type": "缺失", "question": "6.2.1 要求建議書「必須涵蓋」大綱項目，但原文未載明不符之後果（L2011-L2012）；另頁次對照表、12份、不得活頁裝訂亦無後果（L1898-L1900、L2020）。", "impact": "目錄完整度、遞交檢查", "action": "向機關確認不符之認定及處理方式；暫以全部項目建章並加批註。"}, {"id": "CLAR-03", "type": "衝突", "question": "附件編號與正文引用不一致：頁次對照表正文稱附件8-2、實為附件8-3（L1899、L2442）；保密切結書正文稱附件7-1、實為8-1（L584、L2332）；資料使用及軟體交付協議書正文稱8-10、實為8-11（L1841、L2342）；資料返還切結書正文稱8-9、實為8-10（L1370、L2341）；防護評量規劃正文稱8-11、實為8-12，自我評估表正文稱8-13、實為8-14，評分表「應提證明文件」亦稱附件8-11及8-13（L1932-L1933、L2466-L2467、L2343-L2345）；3.5.1 稱「附件8-12 資通系統防護基準查檢表」實為8-13（L1052）。", "impact": "建議書附件位對應、頁次對照表「應提證明文件」欄", "action": "向機關確認以哪組編號為準；暫以附件實際標題為準並於批註註明。"}, {"id": "CLAR-04", "type": "歧義", "question": "付款條件引用「3.5.1 專案期程」之 (1)至(5)、(3)(4)(6)至(9) 作業（L338-L343），但期程表為編號1至12（L936-L1101），且(3)(4)重複列於兩期；另 3.5.1 稱「交付1至9履約文件」。", "impact": "專案時程、專案成本章節", "action": "向機關確認各期付款對應之期程項目。"}, {"id": "CLAR-05", "type": "歧義", "question": "專案費用在第二章 2.5 與第八章 8.1 均列（L1911、L1992）；第九章維護成本要求並規定不得超出開發及推廣金額10%（L2234-L2235），而保固2年費用已含於價金（L1186-L1187）。", "impact": "第二章、第八章、第九章", "action": "向機關確認第九章維護成本之期間與範圍（保固期滿後？）及2.5與8.1之分工。"}, {"id": "CLAR-06", "type": "缺失", "question": "價格配分20分，但價格評分方式或公式未載（L2512-L2517）；是否設底價、預算上限亦未載。", "impact": "第八、九章報價策略", "action": "向機關確認價格評分方式及預算金額。"}, {"id": "CLAR-07", "type": "歧義", "question": "運算效能與回應時間於多處標示「得於需求訪談及測試階段確認」（L839-L840、L844-L845、L1252-L1259），但評分重點含「未來系統回應速度之預估、承諾及檢驗方式」（L2460-L2461）。", "impact": "第三章 3.3、效能承諾", "action": "向機關確認建議書須承諾之效能數值，或依30人並行、首字30秒內之原則撰寫並標示待確認。"}, {"id": "CLAR-08", "type": "缺失", "question": "GPU 規格由本署提供且尚在採購中，具體硬體規格得標後才提供（L364、L797-L798），建議書須提出軟硬體架構及容量規劃（L817-L821）。", "impact": "第三章架構與容量規劃", "action": "向機關確認可供規劃之 GPU 假設規格，否則以廠商建議配置並註明待確認。"}, {"id": "CLAR-09", "type": "衝突", "question": "引用驗證規定「未經標示不得引用不存在之法條、裁判」（L1277-L1278）與引用一致率「以80%為原則」（L1279-L1285）並列，口徑是否一致。", "impact": "第三章 3.4、服務水準章節", "action": "向機關確認驗收口徑，建議書依原文兩項並列說明。"}, {"id": "CLAR-10", "type": "歧義", "question": "回應時限多處口徑不同：電話諮詢公務時間4小時內回電（L561-L564）、保固期間異常通知後原則2小時內回應（L1189-L1191）、故障4（離島16）小時內到場且8（離島24）小時內回復（L1236-L1239）、資安事件1小時內通報（L1658-L1662）。", "impact": "第四章 4.5保固、4.7服務水準協定", "action": "向機關確認各情境適用之時限；建議書分情境列表並引原文。"}, {"id": "CLAR-11", "type": "歧義", "question": "教育訓練為獨立履約義務且「不列入契約價金之付款條件」（L348-L352），期程表列於保固期間內（L1088-L1098），其費用是否含於總價未明。", "impact": "第四章 4.6、第八章成本", "action": "向機關確認教育訓練費用計價方式。"}, {"id": "CLAR-12", "type": "歧義", "question": "人員要求：3.5.3 表列資訊服務人員1名（L1145），3.1 另要求建置及履約期間至少1名至本署駐點（L1817）；專案經理、AI 工程師、資訊服務人員須備援（L1148-L1149）。是否備援人員亦須列名附資歷。", "impact": "第四章 4.3、附錄資歷證明", "action": "向機關確認備援人員是否須列名並附學經歷。"}, {"id": "CLAR-13", "type": "缺失", "question": "建議書電子檔是否須隨附、簡報檔格式及評選日期，未載（L2272-L2290）。", "impact": "遞交檢查", "action": "向機關確認。"}], "verdicts": {}}, "structure": {"rows": [{"k": "项目名称", "v": "臺灣高等檢察署115年度「檢察 AI 偵查文書輔助應用服務」建置案（建議書徵求說明書，民國115年10月1日）", "src": "6.建議書徵求說明書 .pdf 1.1 專案名稱（L172-L180，第6頁）"}, {"k": "采购人", "v": "臺灣高等檢察署（統一編號03733400）", "src": "6.建議書徵求說明書 .pdf 附件8-11（L2909-L2913，第82頁）"}, {"k": "项目编号", "v": "未发现（本文件未载案號）", "src": "6.建議書徵求說明書 .pdf 全文（L1-L3612）"}, {"k": "采购方式", "v": "採購評選委員會，準用最有利標評選辦法，序位法；本署不採行協商措施", "src": "6.建議書徵求說明書 .pdf 7、評選方式（L2272-L2275、L2292、L2326）"}, {"k": "履约期程", "v": "決標日次日起180日曆天交付專案期程1至9履約文件；另於本署通知硬體環境建置完成後150日曆天內配合完成部署、遷移、整合、驗證", "src": "6.建議書徵求說明書 .pdf 3.5.1專案期程（L927-L930）"}, {"k": "保固", "v": "全案驗收合格日起，應用系統二年保固，費用不另計", "src": "6.建議書徵求說明書 .pdf 3.5.5保固需求（L1186-L1187）"}, {"k": "付款条件", "v": "系統建置契約價金40%／40%／20%三期；保固保證金為契約價金3%", "src": "6.建議書徵求說明書 .pdf 2.4付款條件（L338-L347、L353-L354）"}, {"k": "递交截止时间", "v": "未发现（本文件僅定義「截止時間」為到期日或截止日本署下班時間17:30）", "src": "6.建議書徵求說明書 .pdf 2.3專案時程（L282-L283）"}, {"k": "澄清截止时间", "v": "未发现", "src": "6.建議書徵求說明書 .pdf 全文（L1-L3612）"}, {"k": "开标/评选会议时间", "v": "未发现具體日期；評選會議按指定時間地點到場，每家最多5人，簡報15分鐘、詢答原則10分鐘", "src": "6.建議書徵求說明書 .pdf 7、評選方式（L2276-L2285）"}, {"k": "包/标段划分", "v": "未发现分包或分標，視為單一採購；建議書一式12份", "src": "6.建議書徵求說明書 .pdf 6.2.1一般規則（L2020），全文"}, {"k": "预算金额/押标金", "v": "未发现", "src": "6.建議書徵求說明書 .pdf 全文（L1-L3612）"}], "coverage": ""}, "fmt": {"prose": ["（大綱出處：6.建議書徵求說明書 .pdf 6.1建議書大綱，L1897-L2007）"], "outline": [{"depth": 0, "text": "本案為單一建議書冊（使用者確認，用戶補充），依徵求說明書 6.1「建議書大綱」撰寫，內容必須涵蓋大綱所列項目，不得以活頁裝訂（6.建議書徵求說明書 .pdf 6.2.1一般規則，L2011-L2012、L2020）。"}, {"depth": 0, "text": "須依「評選委員評選評分表」項目編製「評選項目與建議書頁次對照表」，置於建議書封面次頁（6.建議書徵求說明書 .pdf 6.1建議書大綱，L1898-L1900）。"}, {"depth": 0, "text": "封面須註明廠商名稱、本專案名稱及建議書提交日期（6.建議書徵求說明書 .pdf 6.2.1一般規則，L2019）。"}, {"depth": 0, "text": "以正體中文撰寫；專有名詞可譯為正體中文並加註原文，佐證資料可為英文（6.建議書徵求說明書 .pdf 6.2.1一般規則，L2011-L2013）。"}, {"depth": 0, "text": "建議書一式12份；A4直式、橫書、左側裝訂（6.建議書徵求說明書 .pdf 6.2.1一般規則，L2016-L2020）。"}, {"depth": 0, "text": "須在建議書列明所採用之語言模型、主要軟體元件及套件之名稱、版本及來源，並出具切結（6.建議書徵求說明書 .pdf 3.2.1業務功能需求（二）3，L664-L670；3.1.2（四），L422-L424）。"}, {"depth": 0, "text": "建議書大綱："}, {"depth": 1, "text": "封面"}, {"depth": 1, "text": "目錄"}, {"depth": 1, "text": "評選項目與建議書頁次對照表"}, {"depth": 1, "text": "第一章 概述"}, {"depth": 2, "text": "1.1 緣起"}, {"depth": 2, "text": "1.2 目的"}, {"depth": 1, "text": "第二章 專案說明"}, {"depth": 2, "text": "2.1 專案名稱"}, {"depth": 2, "text": "2.2 專案目標"}, {"depth": 2, "text": "2.3 專案範圍"}, {"depth": 2, "text": "2.4 專案時程"}, {"depth": 2, "text": "2.5 專案費用"}, {"depth": 1, "text": "第三章 技術建議"}, {"depth": 2, "text": "3.1 系統需求及解決方法概述"}, {"depth": 3, "text": "3.1.1 系統功能需求"}, {"depth": 3, "text": "3.1.2 系統技術需求"}, {"depth": 3, "text": "3.1.3 系統環境需求"}, {"depth": 3, "text": "3.1.4 系統操作需求"}, {"depth": 3, "text": "3.1.5 系統支援軟體需求"}, {"depth": 3, "text": "3.1.6 系統通訊需求"}, {"depth": 2, "text": "3.2 方法、技術及工具"}, {"depth": 3, "text": "3.2.1 開發方法與關鍵技術"}, {"depth": 3, "text": "3.2.2 應用軟體開發工具"}, {"depth": 3, "text": "3.2.3 應用軟體測試工具與方法"}, {"depth": 3, "text": "3.2.4 資料庫系統"}, {"depth": 3, "text": "3.2.5 安全控管"}, {"depth": 4, "text": "3.2.5.1 回復處理方法"}, {"depth": 4, "text": "3.2.5.2 資料備援方式"}, {"depth": 4, "text": "3.2.5.3 系統及資料庫存取安全控制及加密能力"}, {"depth": 4, "text": "3.2.5.4 資安防護能力"}, {"depth": 2, "text": "3.3 架構設計"}, {"depth": 3, "text": "3.3.1 系統架構"}, {"depth": 3, "text": "3.3.2 系統架構可行性"}, {"depth": 3, "text": "3.3.3 能否符合業務的特性"}, {"depth": 3, "text": "3.3.4 系統的架構是否具彈性及擴充性"}, {"depth": 2, "text": "3.4 系統特性"}, {"depth": 2, "text": "3.5 預期效益"}, {"depth": 1, "text": "第四章 管理建議"}, {"depth": 2, "text": "4.1 專案時程"}, {"depth": 3, "text": "4.1.1 工作項目劃分"}, {"depth": 3, "text": "4.1.2 工作時程與重要查核點"}, {"depth": 3, "text": "4.1.3 交付項目與日期"}, {"depth": 2, "text": "4.2 專案規劃（包括專案管理、建構管理及品質保證）"}, {"depth": 2, "text": "4.3 專案人員及經歷"}, {"depth": 2, "text": "4.4 需求異動管理"}, {"depth": 2, "text": "4.5 保固方式"}, {"depth": 2, "text": "4.6 教育訓練"}, {"depth": 2, "text": "4.7 服務水準協定"}, {"depth": 1, "text": "第五章 商業條款及風險評估"}, {"depth": 2, "text": "5.1 廠商績效及履約能力"}, {"depth": 3, "text": "5.1.1 公司資源及支援能力"}, {"depth": 3, "text": "5.1.2 公司整體說明、財務及商譽"}, {"depth": 3, "text": "5.1.3 相關專案經驗或實績"}, {"depth": 3, "text": "5.1.4 政府專案經驗"}, {"depth": 3, "text": "5.1.5 履約品質（效率、勞僱關係）"}, {"depth": 3, "text": "5.1.6 買方反應"}, {"depth": 2, "text": "5.2 風險管理"}, {"depth": 1, "text": "第六章 創意"}, {"depth": 2, "text": "6.1 創意"}, {"depth": 1, "text": "第七章 廠商企業社會責任（CSR）指標"}, {"depth": 2, "text": "7.1 為員工加薪"}, {"depth": 2, "text": "7.2 提供員工「工作與生活平衡」措施"}, {"depth": 2, "text": "7.3 辦理綠色採購"}, {"depth": 1, "text": "第八章 專案成本建議"}, {"depth": 2, "text": "8.1 成本分析"}, {"depth": 2, "text": "8.2 變更需求"}, {"depth": 1, "text": "第九章 維護成本建議"}, {"depth": 2, "text": "9.1 成本分析"}, {"depth": 2, "text": "9.2 變更需求"}, {"depth": 1, "text": "第十章 附錄"}], "outline_note": "", "mand": {"header": ["序号", "章节名称", "归属(bidPart)", "原文出处线索"], "rows": [["MAND-01", "封面（廠商名稱、專案名稱、提交日期）", "unknown", "6.建議書徵求說明書 .pdf 6.2.1一般規則（L2019）"], ["MAND-02", "目錄（詳列綱要、附件及頁次）", "unknown", "6.建議書徵求說明書 .pdf 6.1建議書大綱（L1901-L1902）"], ["MAND-03", "評選項目與建議書頁次對照表（置封面次頁）", "unknown", "6.建議書徵求說明書 .pdf 6.1建議書大綱（L1898-L1900）"], ["MAND-04", "第一章 概述", "technical", "6.建議書徵求說明書 .pdf 6.1建議書大綱（L1903-L1905）"], ["MAND-05", "第二章 專案說明", "technical", "6.建議書徵求說明書 .pdf 6.1建議書大綱（L1906-L1911）"], ["MAND-06", "第三章 技術建議", "technical", "6.建議書徵求說明書 .pdf 6.1建議書大綱（L1912-L1940）；同文件 6.2.2技術建議規則（L2026-L2056）"], ["MAND-07", "第四章 管理建議", "technical", "6.建議書徵求說明書 .pdf 6.1建議書大綱（L1941-L1951）；同文件 6.2.3管理建議規則（L2057-L2103）"], ["MAND-08", "第五章 商業條款及風險評估", "commercial", "6.建議書徵求說明書 .pdf 6.1建議書大綱（L1952-L1974）；同文件 6.2.4（L2104-L2118）"], ["MAND-09", "第六章 創意", "technical", "6.建議書徵求說明書 .pdf 6.1建議書大綱（L1975-L1978）；同文件 6.2.5（L2119-L2123）"], ["MAND-10", "第七章 廠商企業社會責任（CSR）指標", "commercial", "6.建議書徵求說明書 .pdf 6.1建議書大綱（L1979-L1988）；同文件 6.2.6（L2124-L2169）"], ["MAND-11", "第八章 專案成本建議", "pricing", "6.建議書徵求說明書 .pdf 6.1建議書大綱（L1991-L1996）；同文件 6.2.7（L2170-L2220）"], ["MAND-12", "第九章 維護成本建議", "pricing", "6.建議書徵求說明書 .pdf 6.1建議書大綱（L1997-L2002）；同文件 6.2.8（L2221-L2264）"], ["MAND-13", "第十章 附錄：專案工作人員資歷證明文件（公司扣繳憑單及相關工作證明文件，或廠商出具切結書）", "commercial", "6.建議書徵求說明書 .pdf 6.1建議書大綱（L2005-L2007）；同文件 6.3建議書附錄（L2265-L2271）"]]}, "tpl": {"header": ["序号", "模板名称", "归属(bidPart)", "对应必须章节", "原文出处线索"], "rows": [["TPL-01", "附件8-3 評選項目與建議書頁次對照表（正文稱附件8-2）", "unknown", "MAND-03", "6.建議書徵求說明書 .pdf 附件8-3（L2442-L2517，第67頁）"], ["TPL-02", "附件8-12 資通系統防護基準規劃（正文稱附件8-11，說明各項系統防護評量之規劃作法）", "technical", "MAND-06", "6.建議書徵求說明書 .pdf 6.1建議書大綱 3.2.5.4（L1932-L1933）；同文件 附件8-12（L2921-L2960，第83頁起）"], ["TPL-03", "附件8-14 相關資安管理作業自我評估表（正文稱附件8-13）", "technical", "MAND-06", "6.建議書徵求說明書 .pdf 6.1建議書大綱 3.2.5.4（L1932-L1933）；同文件 附件8-14（L3521-L3545，第90頁起）"], ["TPL-04", "附件8-13 資通系統防護基準查檢表（技術面）（評分表「應提證明文件」亦指向附件8-13，是否須隨建議書提交待確認）", "technical", "MAND-06", "6.建議書徵求說明書 .pdf 附件8-3（L2466-L2467）；同文件 附件8-13（L3149-L3175，第85頁起）"], ["TPL-05", "成本表示例：人事費（職別、計費標準、人月、費用）、子系統費用、系統軟體費用、費用總計（大寫）", "pricing", "MAND-11", "6.建議書徵求說明書 .pdf 6.2.7專案成本建議規則（L2174-L2217）"], ["TPL-06", "維護成本表示例：人事費用表（含客服諮詢人員）、其他費用", "pricing", "MAND-12", "6.建議書徵求說明書 .pdf 6.2.8維護成本建議規則（L2229-L2253）"]]}, "coverage": ""}, "biz": {"rows": [{"id": "REQ-01", "text": "REQ-01 偵查文書 AI 輔助生成：以羈押聲請書為主要應用，並就需求規格所定之其他偵查文書類型辦理擴充", "src": "6.建議書徵求說明書 .pdf 2.2專案範圍（一）（L233-L236）"}, {"id": "REQ-02", "text": "REQ-02 筆錄例稿生成：依案件資料產生詢問、訊問之問題綱要及筆錄例稿", "src": "6.建議書徵求說明書 .pdf 2.2專案範圍（二）（L243-L246）"}, {"id": "REQ-03", "text": "REQ-03 文件及資料處理：支援 PDF、影像及其他常見電子文件之 OCR、文字擷取、內容整理及結構化處理，並保留原始文件之頁次、位置等資訊", "src": "6.建議書徵求說明書 .pdf 2.2專案範圍（三）（L247-L251）"}, {"id": "REQ-04", "text": "REQ-04 客製開發、系統整合及地端部署於本署提供之運算硬體環境，並介接本署既有帳號、身分驗證及權限管理機制（運算硬體由本署提供，不屬採購範圍）", "src": "6.建議書徵求說明書 .pdf 2.2專案範圍（四）（L252-L257）"}, {"id": "REQ-05", "text": "REQ-05 資訊安全建置及檢測：身分驗證、權限控管、傳輸及儲存加密、操作紀錄及稽核；辦理第三方資安檢測（含弱點掃描、滲透測試及 AI 應用安全測試）及弱點修補", "src": "6.建議書徵求說明書 .pdf 2.2專案範圍（五）（L258-L262）"}, {"id": "REQ-06", "text": "REQ-06 教育訓練、技術文件（系統操作手冊、系統架構及部署文件、維運文件等）及專案管理、進度控管、需求確認、測試及上線", "src": "6.建議書徵求說明書 .pdf 2.2專案範圍（六）（L263-L266）"}, {"id": "REQ-07", "text": "REQ-07 保固及更新服務，並配置資訊服務人員於指定場所提供操作協助、問題排除、系統維運及效能監控；本署提供之硬體維護及保固不在範圍", "src": "6.建議書徵求說明書 .pdf 2.2專案範圍（七）（L267-L276）"}, {"id": "REQ-08", "text": "REQ-08 建議書須提出專案組織、現有管理及技術人員人數、預計投入人力、專案管理規劃與管控方式；詳列主要成員學經歷（含類似專案績效）、技術專長及負責工作", "src": "6.建議書徵求說明書 .pdf 2.3專案時程（五）1、2（L313-L318）"}, {"id": "REQ-09", "text": "REQ-09 得標後應指派專案經理、建構管理經理、文件管理師、系統分析師、軟體品保經理、軟體品保人員、AI 工程師、系統開發工程師、系統管理師、資訊服務等人員，並經本署認可", "src": "6.建議書徵求說明書 .pdf 2.3專案時程（五）3（L319-L322）"}, {"id": "REQ-10", "text": "REQ-10 得標後決標日次日起20日曆天內提出「專案工作計畫書」，含建構管理計畫與軟體品質保證計畫，每月至少1次專案進度報告", "src": "6.建議書徵求說明書 .pdf 2.3專案時程（四）1-4（L285-L311）"}, {"id": "REQ-11", "text": "REQ-11 正式硬體建置前，開發、測試、展示所需 GPU 等運算資源由廠商自行提供；開發測試以模擬或公開資料為原則，使用偵查資料須去識別化並經本署確認，不得上傳公有雲、境外", "src": "6.建議書徵求說明書 .pdf 3.1.1硬體及網路環境現況（三）（L372-L378）；同文件 3.4.1（四）（L807-L816）"}, {"id": "REQ-12", "text": "REQ-12 資料庫、檔案儲存、向量資料庫、快取、日誌、備份等不得傳輸、儲存於本署內部網路以外；系統及元件（含第三方套件及模型服務）不得有未經核准之對外連線、遙測或自動回傳", "src": "6.建議書徵求說明書 .pdf 3.1.1（四）（L379-L385）"}, {"id": "REQ-13", "text": "REQ-13 建置前提出完整系統部署架構、網路架構、資料流向、資料儲存位置及 AI 模型推論架構供本署審查，變更亦同", "src": "6.建議書徵求說明書 .pdf 3.1.1（五）（L386-L390）"}, {"id": "REQ-14", "text": "REQ-14 軟硬體、語言模型、套件不得違反我國法令及政府資通安全規範，不得採用中國大陸地區廠商之產品、服務或技術（含語言模型）；建議書列明語言模型、主要元件及套件之名稱、版本及來源", "src": "6.建議書徵求說明書 .pdf 3.1.2（四）（L417-L424）"}, {"id": "REQ-15", "text": "REQ-15 模組化及擴充：AI 模型、檢索引擎避免與單一模型或產品高度綁定，保留新增、替換、升級模型之彈性", "src": "6.建議書徵求說明書 .pdf 3.1.2（五）（L425-L430）"}, {"id": "REQ-16", "text": "REQ-16 法律知識能力：正確引用法規、裁判並標示資料來源；達成方式不限（微調、RAG 或同等以上技術）", "src": "6.建議書徵求說明書 .pdf 3.1.3（二）（L442-L452）"}, {"id": "REQ-17", "text": "REQ-17 重大複雜案件文件可達數百至數千頁，須具相應文件處理能力", "src": "6.建議書徵求說明書 .pdf 3.2.1業務功能需求（L485-L490）"}, {"id": "REQ-18", "text": "REQ-18 尖峰時段應支援至少30人同時提出 AI 推論請求；模型規模、上下文處理、推論架構由廠商提出", "src": "6.建議書徵求說明書 .pdf 3.2.1（L491-L494）；同文件 3.4.2運算資源需求（一）（L839-L840）"}, {"id": "REQ-19", "text": "REQ-19 偵查書類 AI 輔助產生（羈押聲請書，核心功能）：依刑事訴訟法及實務格式產出結構完整之書類草稿，提供法條、裁判供查核，支援 Word、ODF 下載", "src": "6.建議書徵求說明書 .pdf 3.2.1功能表第1項（L510-L525）"}, {"id": "REQ-20", "text": "REQ-20 筆錄例稿 AI 輔助生成及編修：整理案件重點、相關人員及待釐清事項，生成筆錄例稿或詢問／訊問架構", "src": "6.建議書徵求說明書 .pdf 3.2.1功能表第2項（L526-L536）"}, {"id": "REQ-21", "text": "REQ-21 文件及資料處理工具：涉及偵查資料之處理於受控環境內完成，不得未經授權傳輸至公有雲、境外", "src": "6.建議書徵求說明書 .pdf 3.2.1功能表第3項（L537-L548）"}, {"id": "REQ-22", "text": "REQ-22 地端部署與資訊安全：地端、隔離或經核准方式部署；與本署既有帳號、身分驗證及權限機制介接；具操作紀錄、稽核紀錄；保固期間配合系統及模型遷移、調整與重新部署", "src": "6.建議書徵求說明書 .pdf 3.2.1功能表第4項（L549-L560）"}, {"id": "REQ-23", "text": "REQ-23 電話諮詢：公務時間4小時內回電或以電子郵件回覆並協助解決問題", "src": "6.建議書徵求說明書 .pdf 3.2.1功能表第5項（L561-L564）"}, {"id": "REQ-24", "text": "REQ-24 系統故障優先處理", "src": "6.建議書徵求說明書 .pdf 3.2.1功能表第6項（L565）"}, {"id": "REQ-25", "text": "REQ-25 專案資訊服務人員：建置及履約期間至少1名人員至本署指定地點服務，得輔以遠端支援", "src": "6.建議書徵求說明書 .pdf 3.2.1功能表第7項（L566-L574）；同文件 3.7（L1817-L1821）"}, {"id": "REQ-26", "text": "REQ-26 網路安全作業：協助修正弱點掃描及入侵偵測弱點；漏洞造成損毀時，通知後4（離島16）小時內到場協助修補及系統重建", "src": "6.建議書徵求說明書 .pdf 3.2.1功能表第8項（L575-L581）"}, {"id": "REQ-27", "text": "REQ-27 保密協定：廠商服務人員簽訂保密切結書", "src": "6.建議書徵求說明書 .pdf 3.2.1功能表第9項（L582-L584）"}, {"id": "REQ-28", "text": "REQ-28 業務檢查報告：對所開發或維護之系統、參與人員及程式執行安全檢查，按期交付並納入月工作報告書", "src": "6.建議書徵求說明書 .pdf 3.2.1功能表第10項（L585-L589）"}, {"id": "REQ-29", "text": "REQ-29 災害回復作業：製作系統災害回復作業手冊，架構改變時修改；配合演練到場協助", "src": "6.建議書徵求說明書 .pdf 3.2.1功能表第11項（L590-L595）"}, {"id": "REQ-30", "text": "REQ-30 備份機制維護：配合本署備份機制確保運行如常", "src": "6.建議書徵求說明書 .pdf 3.2.1功能表第12項（L596-L597）"}, {"id": "REQ-31", "text": "REQ-31 聲押生成入口：於平臺內完成資料輸入、檢索、生成、編修及輸出，無須於不同系統間反覆切換", "src": "6.建議書徵求說明書 .pdf 3.2.1（一）1（L603-L607）"}, {"id": "REQ-32", "text": "REQ-32 輸入與檢索：可貼上或上傳案件資料（電子文件或掃描影像），並結合法條、裁判及經本署核定之法律資料檢索，提供引用來源", "src": "6.建議書徵求說明書 .pdf 3.2.1（一）2（L608-L613）"}, {"id": "REQ-33", "text": "REQ-33 羈押聲請書涵蓋犯罪嫌疑事實、相關證據及聲請羈押理由，對應刑事訴訟法第101條、第101條之1要件分項論述（犯罪嫌疑重大、逃亡之虞、湮滅偽造變造證據或勾串共犯證人之虞、重罪、反覆實行同一犯罪之虞、羈押必要性），禁止接見通信等事項由偵查人員決定", "src": "6.建議書徵求說明書 .pdf 3.2.1（一）3(1)（L617-L627）"}, {"id": "REQ-34", "text": "REQ-34 結構化欄位（案由、被告或相關人員基本資料、犯罪事實、聲請事由、搜索標的等），多名被告可彈性增列，逐項檢視、增刪及修改，輸出 Word、ODF", "src": "6.建議書徵求說明書 .pdf 3.2.1（一）4（L632-L638）"}, {"id": "REQ-35", "text": "REQ-35 人工最終審核：逮捕拘提時間、發文字號、預定執行日期等無法由可靠資料確認之事項保留供補填欄位，不得自行編造或推測", "src": "6.建議書徵求說明書 .pdf 3.2.1（一）5（L639-L645）"}, {"id": "REQ-36", "text": "REQ-36 遵守人工智慧基本法、資通安全管理法、個人資料保護法，並依行政院生成式 AI 參考指引、數位發展部公部門人工智慧應用參考手冊；配合本署風險評估提供系統資料及技術協助", "src": "6.建議書徵求說明書 .pdf 3.2.1（二）1（L647-L654）"}, {"id": "REQ-37", "text": "REQ-37 AI 內容不得直接視為確定之犯罪事實、證據判斷或法律見解，由檢察官負最終責任", "src": "6.建議書徵求說明書 .pdf 3.2.1（二）2（L657-L663）"}, {"id": "REQ-38", "text": "REQ-38 模型及產品來源限制：不得採用中國大陸地區政府、法人、團體或受其控制組織提供之產品、技術、模型或軟體元件；於建議書列明並出具切結", "src": "6.建議書徵求說明書 .pdf 3.2.1（二）3（L664-L670）"}, {"id": "REQ-39", "text": "REQ-39 模型可替換性：更換不應造成既有資料、知識庫或主要應用功能無法使用", "src": "6.建議書徵求說明書 .pdf 3.2.1（二）4（L671-L674）"}, {"id": "REQ-40", "text": "REQ-40 介面以正體中文呈現，操作流程、欄位配置等於需求訪談及專案管理會議確認", "src": "6.建議書徵求說明書 .pdf 3.2.1（三）（L676-L681）"}, {"id": "REQ-41", "text": "REQ-41 文件封面或適當位置標示文件名稱、版號及日期，並辦理版本管理", "src": "6.建議書徵求說明書 .pdf 3.3.1工作標準需求（一）（L691-L693）"}, {"id": "REQ-42", "text": "REQ-42 於建議書說明主要開發技術、框架及版本；避免已停止維護或重大資安風險之技術", "src": "6.建議書徵求說明書 .pdf 3.3.1（二）（L694-L701）"}, {"id": "REQ-43", "text": "REQ-43 Web 方式提供；需搭配其他軟體、中介軟體或使用者端元件應於建議書說明；資料庫、檢索引擎、向量資料庫於建議書說明", "src": "6.建議書徵求說明書 .pdf 3.3.1（三）1-2（L703-L708）"}, {"id": "REQ-44", "text": "REQ-44 開放原始碼或第三方元件遵守授權條款，交付時提供清單及授權資訊；完整支援正體中文及法律專用字", "src": "6.建議書徵求說明書 .pdf 3.3.1（三）6-7（L718-L724）"}, {"id": "REQ-45", "text": "REQ-45 AI 生成、法律檢索、卷證處理及書類生成須保留操作及處理紀錄", "src": "6.建議書徵求說明書 .pdf 3.3.1（三）8（L725-L727）"}, {"id": "REQ-46", "text": "REQ-46 跨軟體、硬體、網路、模型之問題廠商負責協調釐清，不得推諉", "src": "6.建議書徵求說明書 .pdf 3.3.1（三）12（L739-L741）"}, {"id": "REQ-47", "text": "REQ-47 資安等級：符合資通系統防護基準中級技術面控制措施，並併入資安檢測報告書及防護基準查檢表（技術面）", "src": "6.建議書徵求說明書 .pdf 3.3.2安全控管（二）（L746-L750）"}, {"id": "REQ-48", "text": "REQ-48 資料傳輸安全採 TLS 等已公開且通過驗證之演算法，不得自創演算法", "src": "6.建議書徵求說明書 .pdf 3.3.2（三）（L751-L755）"}, {"id": "REQ-49", "text": "REQ-49 備份回復：完整應用系統程式及資料庫備份與回復，配合回復演練", "src": "6.建議書徵求說明書 .pdf 3.3.2（四）（L756-L757）"}, {"id": "REQ-50", "text": "REQ-50 重要資料之新增、刪除、更新、查詢留存稽核紀錄（內容須經本署同意）；登入失敗、資料異動、管理者作為之稽核紀錄至少含發生時間、使用者帳號及 IP", "src": "6.建議書徵求說明書 .pdf 3.3.2（五）（L758-L759）、（八）（L788-L789）"}, {"id": "REQ-51", "text": "REQ-51 帳號驗證：密碼最少8位、大小寫英文／數字／特殊符號四取三、不得與帳號相同；密碼遮蔽、不得明文儲存傳輸；登入失敗管控；與本署既有身分驗證（SSO）介接", "src": "6.建議書徵求說明書 .pdf 3.3.2（六）1-4（L760-L775）"}, {"id": "REQ-52", "text": "REQ-52 驗收前交付通過 OWASP 最新十大 Web 弱點檢測之資安檢測報告，並經品管團隊人工複測；程式碼不得含惡意程式", "src": "6.建議書徵求說明書 .pdf 3.3.2（七）1、3（L777-L783）"}, {"id": "REQ-53", "text": "REQ-53 廠商代表人及參與人員皆簽署本署保密切結書", "src": "6.建議書徵求說明書 .pdf 3.3.2（九）（L790-L791）"}, {"id": "REQ-54", "text": "REQ-54 廠商於建議書提出完整軟硬體架構及容量規劃（AI 推論、應用服務、資料庫、文件處理、儲存、網路資源；伺服器端與使用者端環境）；除本署既有軟體授權外，其餘軟體授權由廠商提供", "src": "6.建議書徵求說明書 .pdf 3.4.1（五）（L817-L821）"}, {"id": "REQ-55", "text": "REQ-55 應用程式伺服器、資料庫伺服器、儲存資源等軟硬體環境由廠商依需求提出規劃；GPU 由本署提供且尚在採購中", "src": "6.建議書徵求說明書 .pdf 3.4.1（二）（L797-L801）"}, {"id": "REQ-56", "text": "REQ-56 運算效能：並行推論至少30人；於本署 GPU 環境載入及推論大型語言模型，得量化；支援文件 OCR 處理", "src": "6.建議書徵求說明書 .pdf 3.4.2（一）（L837-L849）"}, {"id": "REQ-57", "text": "REQ-57 數位主權：涉及本署資料之運算、推論、傳輸、儲存於本署指定受控環境，不得以境外服務、未經核准外部 API 為必要運作條件", "src": "6.建議書徵求說明書 .pdf 3.4.2（二）（L850-L874）"}, {"id": "REQ-58", "text": "REQ-58 資料使用限制：廠商及關係企業、合作廠商於服務期間及終止後，不得將本署資料作為 AI 模型訓練、產品研發、商業分析", "src": "6.建議書徵求說明書 .pdf 3.4.2（四）5（L906-L911）"}, {"id": "REQ-59", "text": "REQ-59 模型部署與 API 服務化：支援 RESTful API、OpenAI 相容 API；端點僅限內部網路或國內專屬隔離環境", "src": "6.建議書徵求說明書 .pdf 3.4.2（五）（L914-L924）"}, {"id": "REQ-60", "text": "REQ-60 專案期程：決標日次日起180日曆天交付期程1至9；本署通知硬體環境建置完成後150日曆天內完成部署、遷移、整合、驗證", "src": "6.建議書徵求說明書 .pdf 3.5.1專案期程（L927-L930）"}, {"id": "REQ-61", "text": "REQ-61 期程1：決標次日20日曆天內提送專案工作計畫書、服務團隊成員名冊、資料使用及軟體交付協議書、保密切結書及同意書、適任性查核同意書及著作權同意書", "src": "6.建議書徵求說明書 .pdf 3.5.1期程表（L941-L949）"}, {"id": "REQ-62", "text": "REQ-62 期程2：60日曆天內需求訪談及系統需求規格書、系統設計規格書、程式設計規格書、小樣雛型（mock-up）展示、系統功能說明文件", "src": "6.建議書徵求說明書 .pdf 3.5.1期程表（L950-L971）"}, {"id": "REQ-63", "text": "REQ-63 期程3、4：月工作報告（每月10日前）；業務檢查報告、作業績效報告（每季）", "src": "6.建議書徵求說明書 .pdf 3.5.1期程表（L972-L993）"}, {"id": "REQ-64", "text": "REQ-64 期程5：90日曆天內提出測試計畫書（含測試環境、資料、情境、項目、方法、合格門檻）", "src": "6.建議書徵求說明書 .pdf 3.5.1期程表（L994-L1006）"}, {"id": "REQ-65", "text": "REQ-65 期程6：120日曆天內完成安裝、佈署、設定、整合測試項目及符合本署 ISMS 相關規定；正式硬體未完成時於經同意之開發或測試環境完成，不得以此延後", "src": "6.建議書徵求說明書 .pdf 3.5.1期程表（L1007-L1039）"}, {"id": "REQ-66", "text": "REQ-66 期程7：150日曆天內系統測試報告書、資安檢測報告書、壓力測試報告書、防護基準查檢表、系統使用者手冊、系統管理者手冊；期程8系統優化及功能調整", "src": "6.建議書徵求說明書 .pdf 3.5.1期程表（L1040-L1070）"}, {"id": "REQ-67", "text": "REQ-67 期程9：180日曆天內系統原始程式碼、目的碼暨安裝程式及結案報告", "src": "6.建議書徵求說明書 .pdf 3.5.1期程表（L1071-L1081）"}, {"id": "REQ-68", "text": "REQ-68 期程10-12：硬體通知後150日曆天內部署遷移整合驗證；保固期間教育訓練及教材、參訓紀錄、成果報告；保固及技術支援", "src": "6.建議書徵求說明書 .pdf 3.5.1期程表（L1082-L1101）"}, {"id": "REQ-69", "text": "REQ-69 專案管理：於建議書說明專案管理計畫、組織及人力分派、問題管理及品質保證；詳列各階段檢核點並提供階段性文件", "src": "6.建議書徵求說明書 .pdf 3.5.2專案管理方法（L1103-L1106）"}, {"id": "REQ-70", "text": "REQ-70 專案小組人力：專案經理1、建構管理經理1、AI 系統分析師1、AI 工程師2、系統開發工程師2、資訊安全工程師1、資料庫管理師1、系統部署／維運工程師2、文書處理人員1、軟體品保經理1、軟體品保人員1、資訊服務人員1（含經驗年資要求；得兼任）", "src": "6.建議書徵求說明書 .pdf 3.5.3專案組織與人員能力需求（L1112-L1147）"}, {"id": "REQ-71", "text": "REQ-71 專案經理、AI 工程師、資訊服務人員應指定備援人力；主要成員名單及學經歷於建議書載明；異動須10個工作天前函知並並行10個工作天", "src": "6.建議書徵求說明書 .pdf 3.5.3（二）（三）（L1148-L1160）"}, {"id": "REQ-72", "text": "REQ-72 專案小組成員不得為大陸地區人民或受僱於大陸地區黨政軍機關（構）、法人或團體", "src": "6.建議書徵求說明書 .pdf 3.5.3（四）（L1161-L1164）"}, {"id": "REQ-73", "text": "REQ-73 需求異動管理：5%範圍內本署不另支付；逾5%另行協議；以功能點數計算", "src": "6.建議書徵求說明書 .pdf 3.5.4需求異動管理（L1165-L1184）"}, {"id": "REQ-74", "text": "REQ-74 保固2年；異常通知後原則2小時內回應；病毒資安事件4（離島16）小時內到場；配合災害復原演練；技術移轉", "src": "6.建議書徵求說明書 .pdf 3.5.5保固需求（L1185-L1220）"}, {"id": "REQ-75", "text": "REQ-75 教育訓練至少4場，含系統架構、基本操作、法律檢索、卷證分析、AI 輔助、偵查書類生成；教材正體中文；講師學經歷事前提供；成果文件完成後10日內供審核", "src": "6.建議書徵求說明書 .pdf 3.5.6教育訓練需求（L1221-L1230）"}, {"id": "REQ-76", "text": "REQ-76 服務水準：系統可用率以月計達95%以上；4（離島16）小時內到場、8（離島24）小時內回復", "src": "6.建議書徵求說明書 .pdf 3.5.7（一）（L1235-L1244）"}, {"id": "REQ-77", "text": "REQ-77 AI 模組回應：首字回應時間30秒內為原則", "src": "6.建議書徵求說明書 .pdf 3.5.7（二）（L1252-L1259）"}, {"id": "REQ-78", "text": "REQ-78 法條及裁判引用：具引用驗證機制，未驗證者排除或標示；引用一致率以80%為原則", "src": "6.建議書徵求說明書 .pdf 3.5.7（二）（L1271-L1285）"}, {"id": "REQ-79", "text": "REQ-79 OCR：數位 PDF 字元正確率95%以上；清晰印刷文件掃描80%以上；原始資料可追溯性抽測正確率90%以上", "src": "6.建議書徵求說明書 .pdf 3.5.7（二）（L1306-L1338）"}, {"id": "REQ-80", "text": "REQ-80 AI 功能品質驗證：羈押聲請書及筆錄例稿之品質驗證項目納入測試計畫書", "src": "6.建議書徵求說明書 .pdf 3.5.7（三）（L1342-L1363）"}, {"id": "REQ-81", "text": "REQ-81 期滿移轉：協助服務移轉並辦理資料返還、移轉、銷毀或刪除", "src": "6.建議書徵求說明書 .pdf 3.5.7（五）（L1368-L1371）"}, {"id": "REQ-82", "text": "REQ-82 違約罰則：扣點累計逾2點，每逾1點罰總價款0.3%（保固期間0.1%）；上限契約總價金20%", "src": "6.建議書徵求說明書 .pdf 3.5.8專案管理之要求及罰則（L1373-L1376、L1777-L1778）"}, {"id": "REQ-83", "text": "REQ-83 文件格式：A4直式橫書雙面列印、目錄頁碼封面左側裝訂；ODF 或 docx 電子檔；書面及電子媒體各乙式2份", "src": "6.建議書徵求說明書 .pdf 3.6文件製作格式及份數（L1792-L1815）"}, {"id": "REQ-84", "text": "REQ-84 廠商人員薪資、勞健保等費用由廠商負擔；備援人員不得臨時指派未具本案實務經驗者", "src": "6.建議書徵求說明書 .pdf 3.7.2保固期間管理需求（L1831-L1837）"}, {"id": "REQ-85", "text": "REQ-85 智慧財產權：成果以本署為著作人並取得全部著作財產權；背景智慧財產權由廠商授予永久非專屬無償授權；程式來源不得來自大陸或港澳地區", "src": "6.建議書徵求說明書 .pdf 4、智慧財產權之歸屬（L1839-L1875）"}, {"id": "REQ-86", "text": "REQ-86 測試驗收：應用軟體建置完成後書面通知測試並提供操作手冊及原始程式；備妥測試結果數據", "src": "6.建議書徵求說明書 .pdf 5、測試、驗收事項與權責（L1884-L1890）"}, {"id": "REQ-87", "text": "REQ-87 創意：須提出與採購標的有關之創意，經本署同意後採行", "src": "6.建議書徵求說明書 .pdf 6.1建議書大綱第六章（L1975-L1978）"}, {"id": "REQ-88", "text": "REQ-88 CSR：近一年普遍性加薪（80%以上員工）、履約期間全職員工薪資至少超過公告日最低工資1.1倍、工作與生活平衡措施、綠色採購申報", "src": "6.建議書徵求說明書 .pdf 6.2.6（L2128-L2168）"}, {"id": "REQ-89", "text": "REQ-89 專案成本：預估費用按人事費、業務費、旅運費、軟體費用說明，總計含稅大寫；變更需求費用或期程另列", "src": "6.建議書徵求說明書 .pdf 6.2.7（L2175-L2220）"}, {"id": "REQ-90", "text": "REQ-90 維護成本：人事維護費不得超出原開發及推廣金額10%；需求變更超出5%時列費用送審", "src": "6.建議書徵求說明書 .pdf 6.2.8（L2229-L2264）"}], "coverage": ""}, "registry": {"MAND-01": {"type": "MAND", "text": "封面（廠商名稱、專案名稱、提交日期）", "source": "6.建議書徵求說明書 .pdf 6.2.1一般規則（L2019）", "file": null, "line": 2019}, "MAND-02": {"type": "MAND", "text": "目錄（詳列綱要、附件及頁次）", "source": "6.建議書徵求說明書 .pdf 6.1建議書大綱（L1901-L1902）", "file": null, "line": 1901}, "MAND-03": {"type": "MAND", "text": "評選項目與建議書頁次對照表（置封面次頁）", "source": "6.建議書徵求說明書 .pdf 6.1建議書大綱（L1898-L1900）", "file": null, "line": 1898}, "MAND-04": {"type": "MAND", "text": "第一章 概述", "source": "6.建議書徵求說明書 .pdf 6.1建議書大綱（L1903-L1905）", "file": null, "line": 1903}, "MAND-05": {"type": "MAND", "text": "第二章 專案說明", "source": "6.建議書徵求說明書 .pdf 6.1建議書大綱（L1906-L1911）", "file": null, "line": 1906}, "MAND-06": {"type": "MAND", "text": "第三章 技術建議", "source": "6.建議書徵求說明書 .pdf 6.1建議書大綱（L1912-L1940）；同文件 6.2.2技術建議規則（L2026-L2056）", "file": null, "line": 1912}, "MAND-07": {"type": "MAND", "text": "第四章 管理建議", "source": "6.建議書徵求說明書 .pdf 6.1建議書大綱（L1941-L1951）；同文件 6.2.3管理建議規則（L2057-L2103）", "file": null, "line": 1941}, "MAND-08": {"type": "MAND", "text": "第五章 商業條款及風險評估", "source": "6.建議書徵求說明書 .pdf 6.1建議書大綱（L1952-L1974）；同文件 6.2.4（L2104-L2118）", "file": null, "line": 1952}, "MAND-09": {"type": "MAND", "text": "第六章 創意", "source": "6.建議書徵求說明書 .pdf 6.1建議書大綱（L1975-L1978）；同文件 6.2.5（L2119-L2123）", "file": null, "line": 1975}, "MAND-10": {"type": "MAND", "text": "第七章 廠商企業社會責任（CSR）指標", "source": "6.建議書徵求說明書 .pdf 6.1建議書大綱（L1979-L1988）；同文件 6.2.6（L2124-L2169）", "file": null, "line": 1979}, "MAND-11": {"type": "MAND", "text": "第八章 專案成本建議", "source": "6.建議書徵求說明書 .pdf 6.1建議書大綱（L1991-L1996）；同文件 6.2.7（L2170-L2220）", "file": null, "line": 1991}, "MAND-12": {"type": "MAND", "text": "第九章 維護成本建議", "source": "6.建議書徵求說明書 .pdf 6.1建議書大綱（L1997-L2002）；同文件 6.2.8（L2221-L2264）", "file": null, "line": 1997}, "MAND-13": {"type": "MAND", "text": "第十章 附錄：專案工作人員資歷證明文件（公司扣繳憑單及相關工作證明文件，或廠商出具切結書）", "source": "6.建議書徵求說明書 .pdf 6.1建議書大綱（L2005-L2007）；同文件 6.3建議書附錄（L2265-L2271）", "file": null, "line": 2005}, "TPL-01": {"type": "TPL", "text": "附件8-3 評選項目與建議書頁次對照表（正文稱附件8-2）", "source": "6.建議書徵求說明書 .pdf 附件8-3（L2442-L2517，第67頁）", "file": null, "line": 2442}, "TPL-02": {"type": "TPL", "text": "附件8-12 資通系統防護基準規劃（正文稱附件8-11，說明各項系統防護評量之規劃作法）", "source": "6.建議書徵求說明書 .pdf 6.1建議書大綱 3.2.5.4（L1932-L1933）；同文件 附件8-12（L2921-L2960，第83頁起）", "file": null, "line": 1932}, "TPL-03": {"type": "TPL", "text": "附件8-14 相關資安管理作業自我評估表（正文稱附件8-13）", "source": "6.建議書徵求說明書 .pdf 6.1建議書大綱 3.2.5.4（L1932-L1933）；同文件 附件8-14（L3521-L3545，第90頁起）", "file": null, "line": 1932}, "TPL-04": {"type": "TPL", "text": "附件8-13 資通系統防護基準查檢表（技術面）（評分表「應提證明文件」亦指向附件8-13，是否須隨建議書提交待確認）", "source": "6.建議書徵求說明書 .pdf 附件8-3（L2466-L2467）；同文件 附件8-13（L3149-L3175，第85頁起）", "file": null, "line": 2466}, "TPL-05": {"type": "TPL", "text": "成本表示例：人事費（職別、計費標準、人月、費用）、子系統費用、系統軟體費用、費用總計（大寫）", "source": "6.建議書徵求說明書 .pdf 6.2.7專案成本建議規則（L2174-L2217）", "file": null, "line": 2174}, "TPL-06": {"type": "TPL", "text": "維護成本表示例：人事費用表（含客服諮詢人員）、其他費用", "source": "6.建議書徵求說明書 .pdf 6.2.8維護成本建議規則（L2229-L2253）", "file": null, "line": 2229}, "REQ-01": {"type": "REQ", "text": "REQ-01 偵查文書 AI 輔助生成：以羈押聲請書為主要應用，並就需求規格所定之其他偵查文書類型辦理擴充", "source": "6.建議書徵求說明書 .pdf 2.2專案範圍（一）（L233-L236）", "file": null, "line": 233}, "REQ-02": {"type": "REQ", "text": "REQ-02 筆錄例稿生成：依案件資料產生詢問、訊問之問題綱要及筆錄例稿", "source": "6.建議書徵求說明書 .pdf 2.2專案範圍（二）（L243-L246）", "file": null, "line": 243}, "REQ-03": {"type": "REQ", "text": "REQ-03 文件及資料處理：支援 PDF、影像及其他常見電子文件之 OCR、文字擷取、內容整理及結構化處理，並保留原始文件之頁次、位置等資訊", "source": "6.建議書徵求說明書 .pdf 2.2專案範圍（三）（L247-L251）", "file": null, "line": 247}, "REQ-04": {"type": "REQ", "text": "REQ-04 客製開發、系統整合及地端部署於本署提供之運算硬體環境，並介接本署既有帳號、身分驗證及權限管理機制（運算硬體由本署提供，不屬採購範圍）", "source": "6.建議書徵求說明書 .pdf 2.2專案範圍（四）（L252-L257）", "file": null, "line": 252}, "REQ-05": {"type": "REQ", "text": "REQ-05 資訊安全建置及檢測：身分驗證、權限控管、傳輸及儲存加密、操作紀錄及稽核；辦理第三方資安檢測（含弱點掃描、滲透測試及 AI 應用安全測試）及弱點修補", "source": "6.建議書徵求說明書 .pdf 2.2專案範圍（五）（L258-L262）", "file": null, "line": 258}, "REQ-06": {"type": "REQ", "text": "REQ-06 教育訓練、技術文件（系統操作手冊、系統架構及部署文件、維運文件等）及專案管理、進度控管、需求確認、測試及上線", "source": "6.建議書徵求說明書 .pdf 2.2專案範圍（六）（L263-L266）", "file": null, "line": 263}, "REQ-07": {"type": "REQ", "text": "REQ-07 保固及更新服務，並配置資訊服務人員於指定場所提供操作協助、問題排除、系統維運及效能監控；本署提供之硬體維護及保固不在範圍", "source": "6.建議書徵求說明書 .pdf 2.2專案範圍（七）（L267-L276）", "file": null, "line": 267}, "REQ-08": {"type": "REQ", "text": "REQ-08 建議書須提出專案組織、現有管理及技術人員人數、預計投入人力、專案管理規劃與管控方式；詳列主要成員學經歷（含類似專案績效）、技術專長及負責工作", "source": "6.建議書徵求說明書 .pdf 2.3專案時程（五）1、2（L313-L318）", "file": null, "line": 313}, "REQ-09": {"type": "REQ", "text": "REQ-09 得標後應指派專案經理、建構管理經理、文件管理師、系統分析師、軟體品保經理、軟體品保人員、AI 工程師、系統開發工程師、系統管理師、資訊服務等人員，並經本署認可", "source": "6.建議書徵求說明書 .pdf 2.3專案時程（五）3（L319-L322）", "file": null, "line": 319}, "REQ-10": {"type": "REQ", "text": "REQ-10 得標後決標日次日起20日曆天內提出「專案工作計畫書」，含建構管理計畫與軟體品質保證計畫，每月至少1次專案進度報告", "source": "6.建議書徵求說明書 .pdf 2.3專案時程（四）1-4（L285-L311）", "file": null, "line": 285}, "REQ-11": {"type": "REQ", "text": "REQ-11 正式硬體建置前，開發、測試、展示所需 GPU 等運算資源由廠商自行提供；開發測試以模擬或公開資料為原則，使用偵查資料須去識別化並經本署確認，不得上傳公有雲、境外", "source": "6.建議書徵求說明書 .pdf 3.1.1硬體及網路環境現況（三）（L372-L378）；同文件 3.4.1（四）（L807-L816）", "file": null, "line": 372}, "REQ-12": {"type": "REQ", "text": "REQ-12 資料庫、檔案儲存、向量資料庫、快取、日誌、備份等不得傳輸、儲存於本署內部網路以外；系統及元件（含第三方套件及模型服務）不得有未經核准之對外連線、遙測或自動回傳", "source": "6.建議書徵求說明書 .pdf 3.1.1（四）（L379-L385）", "file": null, "line": 379}, "REQ-13": {"type": "REQ", "text": "REQ-13 建置前提出完整系統部署架構、網路架構、資料流向、資料儲存位置及 AI 模型推論架構供本署審查，變更亦同", "source": "6.建議書徵求說明書 .pdf 3.1.1（五）（L386-L390）", "file": null, "line": 386}, "REQ-14": {"type": "REQ", "text": "REQ-14 軟硬體、語言模型、套件不得違反我國法令及政府資通安全規範，不得採用中國大陸地區廠商之產品、服務或技術（含語言模型）；建議書列明語言模型、主要元件及套件之名稱、版本及來源", "source": "6.建議書徵求說明書 .pdf 3.1.2（四）（L417-L424）", "file": null, "line": 417}, "REQ-15": {"type": "REQ", "text": "REQ-15 模組化及擴充：AI 模型、檢索引擎避免與單一模型或產品高度綁定，保留新增、替換、升級模型之彈性", "source": "6.建議書徵求說明書 .pdf 3.1.2（五）（L425-L430）", "file": null, "line": 425}, "REQ-16": {"type": "REQ", "text": "REQ-16 法律知識能力：正確引用法規、裁判並標示資料來源；達成方式不限（微調、RAG 或同等以上技術）", "source": "6.建議書徵求說明書 .pdf 3.1.3（二）（L442-L452）", "file": null, "line": 442}, "REQ-17": {"type": "REQ", "text": "REQ-17 重大複雜案件文件可達數百至數千頁，須具相應文件處理能力", "source": "6.建議書徵求說明書 .pdf 3.2.1業務功能需求（L485-L490）", "file": null, "line": 485}, "REQ-18": {"type": "REQ", "text": "REQ-18 尖峰時段應支援至少30人同時提出 AI 推論請求；模型規模、上下文處理、推論架構由廠商提出", "source": "6.建議書徵求說明書 .pdf 3.2.1（L491-L494）；同文件 3.4.2運算資源需求（一）（L839-L840）", "file": null, "line": 491}, "REQ-19": {"type": "REQ", "text": "REQ-19 偵查書類 AI 輔助產生（羈押聲請書，核心功能）：依刑事訴訟法及實務格式產出結構完整之書類草稿，提供法條、裁判供查核，支援 Word、ODF 下載", "source": "6.建議書徵求說明書 .pdf 3.2.1功能表第1項（L510-L525）", "file": null, "line": 510}, "REQ-20": {"type": "REQ", "text": "REQ-20 筆錄例稿 AI 輔助生成及編修：整理案件重點、相關人員及待釐清事項，生成筆錄例稿或詢問／訊問架構", "source": "6.建議書徵求說明書 .pdf 3.2.1功能表第2項（L526-L536）", "file": null, "line": 526}, "REQ-21": {"type": "REQ", "text": "REQ-21 文件及資料處理工具：涉及偵查資料之處理於受控環境內完成，不得未經授權傳輸至公有雲、境外", "source": "6.建議書徵求說明書 .pdf 3.2.1功能表第3項（L537-L548）", "file": null, "line": 537}, "REQ-22": {"type": "REQ", "text": "REQ-22 地端部署與資訊安全：地端、隔離或經核准方式部署；與本署既有帳號、身分驗證及權限機制介接；具操作紀錄、稽核紀錄；保固期間配合系統及模型遷移、調整與重新部署", "source": "6.建議書徵求說明書 .pdf 3.2.1功能表第4項（L549-L560）", "file": null, "line": 549}, "REQ-23": {"type": "REQ", "text": "REQ-23 電話諮詢：公務時間4小時內回電或以電子郵件回覆並協助解決問題", "source": "6.建議書徵求說明書 .pdf 3.2.1功能表第5項（L561-L564）", "file": null, "line": 561}, "REQ-24": {"type": "REQ", "text": "REQ-24 系統故障優先處理", "source": "6.建議書徵求說明書 .pdf 3.2.1功能表第6項（L565）", "file": null, "line": 565}, "REQ-25": {"type": "REQ", "text": "REQ-25 專案資訊服務人員：建置及履約期間至少1名人員至本署指定地點服務，得輔以遠端支援", "source": "6.建議書徵求說明書 .pdf 3.2.1功能表第7項（L566-L574）；同文件 3.7（L1817-L1821）", "file": null, "line": 566}, "REQ-26": {"type": "REQ", "text": "REQ-26 網路安全作業：協助修正弱點掃描及入侵偵測弱點；漏洞造成損毀時，通知後4（離島16）小時內到場協助修補及系統重建", "source": "6.建議書徵求說明書 .pdf 3.2.1功能表第8項（L575-L581）", "file": null, "line": 575}, "REQ-27": {"type": "REQ", "text": "REQ-27 保密協定：廠商服務人員簽訂保密切結書", "source": "6.建議書徵求說明書 .pdf 3.2.1功能表第9項（L582-L584）", "file": null, "line": 582}, "REQ-28": {"type": "REQ", "text": "REQ-28 業務檢查報告：對所開發或維護之系統、參與人員及程式執行安全檢查，按期交付並納入月工作報告書", "source": "6.建議書徵求說明書 .pdf 3.2.1功能表第10項（L585-L589）", "file": null, "line": 585}, "REQ-29": {"type": "REQ", "text": "REQ-29 災害回復作業：製作系統災害回復作業手冊，架構改變時修改；配合演練到場協助", "source": "6.建議書徵求說明書 .pdf 3.2.1功能表第11項（L590-L595）", "file": null, "line": 590}, "REQ-30": {"type": "REQ", "text": "REQ-30 備份機制維護：配合本署備份機制確保運行如常", "source": "6.建議書徵求說明書 .pdf 3.2.1功能表第12項（L596-L597）", "file": null, "line": 596}, "REQ-31": {"type": "REQ", "text": "REQ-31 聲押生成入口：於平臺內完成資料輸入、檢索、生成、編修及輸出，無須於不同系統間反覆切換", "source": "6.建議書徵求說明書 .pdf 3.2.1（一）1（L603-L607）", "file": null, "line": 603}, "REQ-32": {"type": "REQ", "text": "REQ-32 輸入與檢索：可貼上或上傳案件資料（電子文件或掃描影像），並結合法條、裁判及經本署核定之法律資料檢索，提供引用來源", "source": "6.建議書徵求說明書 .pdf 3.2.1（一）2（L608-L613）", "file": null, "line": 608}, "REQ-33": {"type": "REQ", "text": "REQ-33 羈押聲請書涵蓋犯罪嫌疑事實、相關證據及聲請羈押理由，對應刑事訴訟法第101條、第101條之1要件分項論述（犯罪嫌疑重大、逃亡之虞、湮滅偽造變造證據或勾串共犯證人之虞、重罪、反覆實行同一犯罪之虞、羈押必要性），禁止接見通信等事項由偵查人員決定", "source": "6.建議書徵求說明書 .pdf 3.2.1（一）3(1)（L617-L627）", "file": null, "line": 617}, "REQ-34": {"type": "REQ", "text": "REQ-34 結構化欄位（案由、被告或相關人員基本資料、犯罪事實、聲請事由、搜索標的等），多名被告可彈性增列，逐項檢視、增刪及修改，輸出 Word、ODF", "source": "6.建議書徵求說明書 .pdf 3.2.1（一）4（L632-L638）", "file": null, "line": 632}, "REQ-35": {"type": "REQ", "text": "REQ-35 人工最終審核：逮捕拘提時間、發文字號、預定執行日期等無法由可靠資料確認之事項保留供補填欄位，不得自行編造或推測", "source": "6.建議書徵求說明書 .pdf 3.2.1（一）5（L639-L645）", "file": null, "line": 639}, "REQ-36": {"type": "REQ", "text": "REQ-36 遵守人工智慧基本法、資通安全管理法、個人資料保護法，並依行政院生成式 AI 參考指引、數位發展部公部門人工智慧應用參考手冊；配合本署風險評估提供系統資料及技術協助", "source": "6.建議書徵求說明書 .pdf 3.2.1（二）1（L647-L654）", "file": null, "line": 647}, "REQ-37": {"type": "REQ", "text": "REQ-37 AI 內容不得直接視為確定之犯罪事實、證據判斷或法律見解，由檢察官負最終責任", "source": "6.建議書徵求說明書 .pdf 3.2.1（二）2（L657-L663）", "file": null, "line": 657}, "REQ-38": {"type": "REQ", "text": "REQ-38 模型及產品來源限制：不得採用中國大陸地區政府、法人、團體或受其控制組織提供之產品、技術、模型或軟體元件；於建議書列明並出具切結", "source": "6.建議書徵求說明書 .pdf 3.2.1（二）3（L664-L670）", "file": null, "line": 664}, "REQ-39": {"type": "REQ", "text": "REQ-39 模型可替換性：更換不應造成既有資料、知識庫或主要應用功能無法使用", "source": "6.建議書徵求說明書 .pdf 3.2.1（二）4（L671-L674）", "file": null, "line": 671}, "REQ-40": {"type": "REQ", "text": "REQ-40 介面以正體中文呈現，操作流程、欄位配置等於需求訪談及專案管理會議確認", "source": "6.建議書徵求說明書 .pdf 3.2.1（三）（L676-L681）", "file": null, "line": 676}, "REQ-41": {"type": "REQ", "text": "REQ-41 文件封面或適當位置標示文件名稱、版號及日期，並辦理版本管理", "source": "6.建議書徵求說明書 .pdf 3.3.1工作標準需求（一）（L691-L693）", "file": null, "line": 691}, "REQ-42": {"type": "REQ", "text": "REQ-42 於建議書說明主要開發技術、框架及版本；避免已停止維護或重大資安風險之技術", "source": "6.建議書徵求說明書 .pdf 3.3.1（二）（L694-L701）", "file": null, "line": 694}, "REQ-43": {"type": "REQ", "text": "REQ-43 Web 方式提供；需搭配其他軟體、中介軟體或使用者端元件應於建議書說明；資料庫、檢索引擎、向量資料庫於建議書說明", "source": "6.建議書徵求說明書 .pdf 3.3.1（三）1-2（L703-L708）", "file": null, "line": 703}, "REQ-44": {"type": "REQ", "text": "REQ-44 開放原始碼或第三方元件遵守授權條款，交付時提供清單及授權資訊；完整支援正體中文及法律專用字", "source": "6.建議書徵求說明書 .pdf 3.3.1（三）6-7（L718-L724）", "file": null, "line": 718}, "REQ-45": {"type": "REQ", "text": "REQ-45 AI 生成、法律檢索、卷證處理及書類生成須保留操作及處理紀錄", "source": "6.建議書徵求說明書 .pdf 3.3.1（三）8（L725-L727）", "file": null, "line": 725}, "REQ-46": {"type": "REQ", "text": "REQ-46 跨軟體、硬體、網路、模型之問題廠商負責協調釐清，不得推諉", "source": "6.建議書徵求說明書 .pdf 3.3.1（三）12（L739-L741）", "file": null, "line": 739}, "REQ-47": {"type": "REQ", "text": "REQ-47 資安等級：符合資通系統防護基準中級技術面控制措施，並併入資安檢測報告書及防護基準查檢表（技術面）", "source": "6.建議書徵求說明書 .pdf 3.3.2安全控管（二）（L746-L750）", "file": null, "line": 746}, "REQ-48": {"type": "REQ", "text": "REQ-48 資料傳輸安全採 TLS 等已公開且通過驗證之演算法，不得自創演算法", "source": "6.建議書徵求說明書 .pdf 3.3.2（三）（L751-L755）", "file": null, "line": 751}, "REQ-49": {"type": "REQ", "text": "REQ-49 備份回復：完整應用系統程式及資料庫備份與回復，配合回復演練", "source": "6.建議書徵求說明書 .pdf 3.3.2（四）（L756-L757）", "file": null, "line": 756}, "REQ-50": {"type": "REQ", "text": "REQ-50 重要資料之新增、刪除、更新、查詢留存稽核紀錄（內容須經本署同意）；登入失敗、資料異動、管理者作為之稽核紀錄至少含發生時間、使用者帳號及 IP", "source": "6.建議書徵求說明書 .pdf 3.3.2（五）（L758-L759）、（八）（L788-L789）", "file": null, "line": 758}, "REQ-51": {"type": "REQ", "text": "REQ-51 帳號驗證：密碼最少8位、大小寫英文／數字／特殊符號四取三、不得與帳號相同；密碼遮蔽、不得明文儲存傳輸；登入失敗管控；與本署既有身分驗證（SSO）介接", "source": "6.建議書徵求說明書 .pdf 3.3.2（六）1-4（L760-L775）", "file": null, "line": 760}, "REQ-52": {"type": "REQ", "text": "REQ-52 驗收前交付通過 OWASP 最新十大 Web 弱點檢測之資安檢測報告，並經品管團隊人工複測；程式碼不得含惡意程式", "source": "6.建議書徵求說明書 .pdf 3.3.2（七）1、3（L777-L783）", "file": null, "line": 777}, "REQ-53": {"type": "REQ", "text": "REQ-53 廠商代表人及參與人員皆簽署本署保密切結書", "source": "6.建議書徵求說明書 .pdf 3.3.2（九）（L790-L791）", "file": null, "line": 790}, "REQ-54": {"type": "REQ", "text": "REQ-54 廠商於建議書提出完整軟硬體架構及容量規劃（AI 推論、應用服務、資料庫、文件處理、儲存、網路資源；伺服器端與使用者端環境）；除本署既有軟體授權外，其餘軟體授權由廠商提供", "source": "6.建議書徵求說明書 .pdf 3.4.1（五）（L817-L821）", "file": null, "line": 817}, "REQ-55": {"type": "REQ", "text": "REQ-55 應用程式伺服器、資料庫伺服器、儲存資源等軟硬體環境由廠商依需求提出規劃；GPU 由本署提供且尚在採購中", "source": "6.建議書徵求說明書 .pdf 3.4.1（二）（L797-L801）", "file": null, "line": 797}, "REQ-56": {"type": "REQ", "text": "REQ-56 運算效能：並行推論至少30人；於本署 GPU 環境載入及推論大型語言模型，得量化；支援文件 OCR 處理", "source": "6.建議書徵求說明書 .pdf 3.4.2（一）（L837-L849）", "file": null, "line": 837}, "REQ-57": {"type": "REQ", "text": "REQ-57 數位主權：涉及本署資料之運算、推論、傳輸、儲存於本署指定受控環境，不得以境外服務、未經核准外部 API 為必要運作條件", "source": "6.建議書徵求說明書 .pdf 3.4.2（二）（L850-L874）", "file": null, "line": 850}, "REQ-58": {"type": "REQ", "text": "REQ-58 資料使用限制：廠商及關係企業、合作廠商於服務期間及終止後，不得將本署資料作為 AI 模型訓練、產品研發、商業分析", "source": "6.建議書徵求說明書 .pdf 3.4.2（四）5（L906-L911）", "file": null, "line": 906}, "REQ-59": {"type": "REQ", "text": "REQ-59 模型部署與 API 服務化：支援 RESTful API、OpenAI 相容 API；端點僅限內部網路或國內專屬隔離環境", "source": "6.建議書徵求說明書 .pdf 3.4.2（五）（L914-L924）", "file": null, "line": 914}, "REQ-60": {"type": "REQ", "text": "REQ-60 專案期程：決標日次日起180日曆天交付期程1至9；本署通知硬體環境建置完成後150日曆天內完成部署、遷移、整合、驗證", "source": "6.建議書徵求說明書 .pdf 3.5.1專案期程（L927-L930）", "file": null, "line": 927}, "REQ-61": {"type": "REQ", "text": "REQ-61 期程1：決標次日20日曆天內提送專案工作計畫書、服務團隊成員名冊、資料使用及軟體交付協議書、保密切結書及同意書、適任性查核同意書及著作權同意書", "source": "6.建議書徵求說明書 .pdf 3.5.1期程表（L941-L949）", "file": null, "line": 941}, "REQ-62": {"type": "REQ", "text": "REQ-62 期程2：60日曆天內需求訪談及系統需求規格書、系統設計規格書、程式設計規格書、小樣雛型（mock-up）展示、系統功能說明文件", "source": "6.建議書徵求說明書 .pdf 3.5.1期程表（L950-L971）", "file": null, "line": 950}, "REQ-63": {"type": "REQ", "text": "REQ-63 期程3、4：月工作報告（每月10日前）；業務檢查報告、作業績效報告（每季）", "source": "6.建議書徵求說明書 .pdf 3.5.1期程表（L972-L993）", "file": null, "line": 972}, "REQ-64": {"type": "REQ", "text": "REQ-64 期程5：90日曆天內提出測試計畫書（含測試環境、資料、情境、項目、方法、合格門檻）", "source": "6.建議書徵求說明書 .pdf 3.5.1期程表（L994-L1006）", "file": null, "line": 994}, "REQ-65": {"type": "REQ", "text": "REQ-65 期程6：120日曆天內完成安裝、佈署、設定、整合測試項目及符合本署 ISMS 相關規定；正式硬體未完成時於經同意之開發或測試環境完成，不得以此延後", "source": "6.建議書徵求說明書 .pdf 3.5.1期程表（L1007-L1039）", "file": null, "line": 1007}, "REQ-66": {"type": "REQ", "text": "REQ-66 期程7：150日曆天內系統測試報告書、資安檢測報告書、壓力測試報告書、防護基準查檢表、系統使用者手冊、系統管理者手冊；期程8系統優化及功能調整", "source": "6.建議書徵求說明書 .pdf 3.5.1期程表（L1040-L1070）", "file": null, "line": 1040}, "REQ-67": {"type": "REQ", "text": "REQ-67 期程9：180日曆天內系統原始程式碼、目的碼暨安裝程式及結案報告", "source": "6.建議書徵求說明書 .pdf 3.5.1期程表（L1071-L1081）", "file": null, "line": 1071}, "REQ-68": {"type": "REQ", "text": "REQ-68 期程10-12：硬體通知後150日曆天內部署遷移整合驗證；保固期間教育訓練及教材、參訓紀錄、成果報告；保固及技術支援", "source": "6.建議書徵求說明書 .pdf 3.5.1期程表（L1082-L1101）", "file": null, "line": 1082}, "REQ-69": {"type": "REQ", "text": "REQ-69 專案管理：於建議書說明專案管理計畫、組織及人力分派、問題管理及品質保證；詳列各階段檢核點並提供階段性文件", "source": "6.建議書徵求說明書 .pdf 3.5.2專案管理方法（L1103-L1106）", "file": null, "line": 1103}, "REQ-70": {"type": "REQ", "text": "REQ-70 專案小組人力：專案經理1、建構管理經理1、AI 系統分析師1、AI 工程師2、系統開發工程師2、資訊安全工程師1、資料庫管理師1、系統部署／維運工程師2、文書處理人員1、軟體品保經理1、軟體品保人員1、資訊服務人員1（含經驗年資要求；得兼任）", "source": "6.建議書徵求說明書 .pdf 3.5.3專案組織與人員能力需求（L1112-L1147）", "file": null, "line": 1112}, "REQ-71": {"type": "REQ", "text": "REQ-71 專案經理、AI 工程師、資訊服務人員應指定備援人力；主要成員名單及學經歷於建議書載明；異動須10個工作天前函知並並行10個工作天", "source": "6.建議書徵求說明書 .pdf 3.5.3（二）（三）（L1148-L1160）", "file": null, "line": 1148}, "REQ-72": {"type": "REQ", "text": "REQ-72 專案小組成員不得為大陸地區人民或受僱於大陸地區黨政軍機關（構）、法人或團體", "source": "6.建議書徵求說明書 .pdf 3.5.3（四）（L1161-L1164）", "file": null, "line": 1161}, "REQ-73": {"type": "REQ", "text": "REQ-73 需求異動管理：5%範圍內本署不另支付；逾5%另行協議；以功能點數計算", "source": "6.建議書徵求說明書 .pdf 3.5.4需求異動管理（L1165-L1184）", "file": null, "line": 1165}, "REQ-74": {"type": "REQ", "text": "REQ-74 保固2年；異常通知後原則2小時內回應；病毒資安事件4（離島16）小時內到場；配合災害復原演練；技術移轉", "source": "6.建議書徵求說明書 .pdf 3.5.5保固需求（L1185-L1220）", "file": null, "line": 1185}, "REQ-75": {"type": "REQ", "text": "REQ-75 教育訓練至少4場，含系統架構、基本操作、法律檢索、卷證分析、AI 輔助、偵查書類生成；教材正體中文；講師學經歷事前提供；成果文件完成後10日內供審核", "source": "6.建議書徵求說明書 .pdf 3.5.6教育訓練需求（L1221-L1230）", "file": null, "line": 1221}, "REQ-76": {"type": "REQ", "text": "REQ-76 服務水準：系統可用率以月計達95%以上；4（離島16）小時內到場、8（離島24）小時內回復", "source": "6.建議書徵求說明書 .pdf 3.5.7（一）（L1235-L1244）", "file": null, "line": 1235}, "REQ-77": {"type": "REQ", "text": "REQ-77 AI 模組回應：首字回應時間30秒內為原則", "source": "6.建議書徵求說明書 .pdf 3.5.7（二）（L1252-L1259）", "file": null, "line": 1252}, "REQ-78": {"type": "REQ", "text": "REQ-78 法條及裁判引用：具引用驗證機制，未驗證者排除或標示；引用一致率以80%為原則", "source": "6.建議書徵求說明書 .pdf 3.5.7（二）（L1271-L1285）", "file": null, "line": 1271}, "REQ-79": {"type": "REQ", "text": "REQ-79 OCR：數位 PDF 字元正確率95%以上；清晰印刷文件掃描80%以上；原始資料可追溯性抽測正確率90%以上", "source": "6.建議書徵求說明書 .pdf 3.5.7（二）（L1306-L1338）", "file": null, "line": 1306}, "REQ-80": {"type": "REQ", "text": "REQ-80 AI 功能品質驗證：羈押聲請書及筆錄例稿之品質驗證項目納入測試計畫書", "source": "6.建議書徵求說明書 .pdf 3.5.7（三）（L1342-L1363）", "file": null, "line": 1342}, "REQ-81": {"type": "REQ", "text": "REQ-81 期滿移轉：協助服務移轉並辦理資料返還、移轉、銷毀或刪除", "source": "6.建議書徵求說明書 .pdf 3.5.7（五）（L1368-L1371）", "file": null, "line": 1368}, "REQ-82": {"type": "REQ", "text": "REQ-82 違約罰則：扣點累計逾2點，每逾1點罰總價款0.3%（保固期間0.1%）；上限契約總價金20%", "source": "6.建議書徵求說明書 .pdf 3.5.8專案管理之要求及罰則（L1373-L1376、L1777-L1778）", "file": null, "line": 1373}, "REQ-83": {"type": "REQ", "text": "REQ-83 文件格式：A4直式橫書雙面列印、目錄頁碼封面左側裝訂；ODF 或 docx 電子檔；書面及電子媒體各乙式2份", "source": "6.建議書徵求說明書 .pdf 3.6文件製作格式及份數（L1792-L1815）", "file": null, "line": 1792}, "REQ-84": {"type": "REQ", "text": "REQ-84 廠商人員薪資、勞健保等費用由廠商負擔；備援人員不得臨時指派未具本案實務經驗者", "source": "6.建議書徵求說明書 .pdf 3.7.2保固期間管理需求（L1831-L1837）", "file": null, "line": 1831}, "REQ-85": {"type": "REQ", "text": "REQ-85 智慧財產權：成果以本署為著作人並取得全部著作財產權；背景智慧財產權由廠商授予永久非專屬無償授權；程式來源不得來自大陸或港澳地區", "source": "6.建議書徵求說明書 .pdf 4、智慧財產權之歸屬（L1839-L1875）", "file": null, "line": 1839}, "REQ-86": {"type": "REQ", "text": "REQ-86 測試驗收：應用軟體建置完成後書面通知測試並提供操作手冊及原始程式；備妥測試結果數據", "source": "6.建議書徵求說明書 .pdf 5、測試、驗收事項與權責（L1884-L1890）", "file": null, "line": 1884}, "REQ-87": {"type": "REQ", "text": "REQ-87 創意：須提出與採購標的有關之創意，經本署同意後採行", "source": "6.建議書徵求說明書 .pdf 6.1建議書大綱第六章（L1975-L1978）", "file": null, "line": 1975}, "REQ-88": {"type": "REQ", "text": "REQ-88 CSR：近一年普遍性加薪（80%以上員工）、履約期間全職員工薪資至少超過公告日最低工資1.1倍、工作與生活平衡措施、綠色採購申報", "source": "6.建議書徵求說明書 .pdf 6.2.6（L2128-L2168）", "file": null, "line": 2128}, "REQ-89": {"type": "REQ", "text": "REQ-89 專案成本：預估費用按人事費、業務費、旅運費、軟體費用說明，總計含稅大寫；變更需求費用或期程另列", "source": "6.建議書徵求說明書 .pdf 6.2.7（L2175-L2220）", "file": null, "line": 2175}, "REQ-90": {"type": "REQ", "text": "REQ-90 維護成本：人事維護費不得超出原開發及推廣金額10%；需求變更超出5%時列費用送審", "source": "6.建議書徵求說明書 .pdf 6.2.8（L2229-L2264）", "file": null, "line": 2229}, "SCORE-01": {"type": "SCORE", "text": "SCORE-01 技術", "source": "6.建議書徵求說明書 .pdf 附件8-3（L2451-L2467，第67頁）；同文件 附件8-4（L2527-L2536，第69頁）", "file": null, "line": 2451, "score": "36（數值）"}, "SCORE-02": {"type": "SCORE", "text": "SCORE-02 管理", "source": "6.建議書徵求說明書 .pdf 附件8-3（L2468-L2482）；同文件 附件8-4（L2537-L2548）", "file": null, "line": 2468, "score": "25（數值）"}, "SCORE-03": {"type": "SCORE", "text": "SCORE-03 廠商績效及履約能力", "source": "6.建議書徵求說明書 .pdf 附件8-3（L2483-L2495）；同文件 附件8-4（L2549-L2557）", "file": null, "line": 2483, "score": "8（數值）"}, "SCORE-04": {"type": "SCORE", "text": "SCORE-04 創意", "source": "6.建議書徵求說明書 .pdf 附件8-3（L2496-L2498）；同文件 附件8-4（L2558）", "file": null, "line": 2496, "score": "8（數值）"}, "SCORE-05": {"type": "SCORE", "text": "SCORE-05 廠商企業社會責任（CSR）指標", "source": "6.建議書徵求說明書 .pdf 附件8-3（L2499-L2507）；同文件 附件8-4（L2559-L2566）", "file": null, "line": 2499, "score": "3（數值）"}, "SCORE-06": {"type": "SCORE", "text": "SCORE-06 價格", "source": "6.建議書徵求說明書 .pdf 附件8-3（L2512-L2517）；同文件 附件8-4（L2567-L2572）", "file": null, "line": 2512, "score": "20（數值；計算公式未載）"}, "SCORE-07": {"type": "SCORE", "text": "SCORE-07 評選總配分與門檻", "source": "6.建議書徵求說明書 .pdf 7、評選方式（L2293-L2299）", "file": null, "line": 2293, "score": "100（合計）；平均總評分未達70分不得列為議價對象（通過制門檻）"}}, "scores": [{"id": "SCORE-01", "item": "SCORE-01 技術", "score": "36（數值）", "points": "使用之技術、方法及工具；對系統整體軟、硬體架構之規劃或建議；整體資安策略之建議及作法；應用系統與資料庫備援及回復能力；本案軟硬體及資安支援能力及人力；未來系統回應速度之預估、承諾及檢驗方式；對本案瞭解程度及建議；廠商規劃之預期效益及未來發展；應提證明文件：附件8-11及附件8-13（依評分表所載編號）"}, {"id": "SCORE-02", "item": "SCORE-02 管理", "score": "25（數值）", "points": "專案管理時程之合理性與完整性；專案管理組織；系統建構管理；系統品質保證；投入本案人員人數、專業素養、技術能力（含原廠技術認證等證照）及資歷（含備援人力）；需求異動管理；保固方式；教育訓練方式；服務水準"}, {"id": "SCORE-03", "item": "SCORE-03 廠商績效及履約能力", "score": "8（數值）", "points": "組織型態及員工人數；最近3年軟體開發平均營業額；履約紀錄、類似系統建置（維護）經驗；政府專案經驗；履約品質（效率、勞僱關係）；買方反應（提具證明文件尤佳）"}, {"id": "SCORE-04", "item": "SCORE-04 創意", "score": "8（數值）", "points": "創意（以與採購標的有關者為限）"}, {"id": "SCORE-05", "item": "SCORE-05 廠商企業社會責任（CSR）指標", "score": "3（數值）", "points": "為員工加薪；提供員工「工作與生活平衡」措施；辦理綠色採購"}, {"id": "SCORE-06", "item": "SCORE-06 價格", "score": "20（數值；計算公式未載）", "points": "投標價格組成之正確性；投標價格之合理性；履約成本控制方式；後續維護費取價方式"}, {"id": "SCORE-07", "item": "SCORE-07 評選總配分與門檻", "score": "100（合計）；平均總評分未達70分不得列為議價對象（通過制門檻）", "points": "評選總配分100分；平均總評分計算至小數點以下二位；以序位法決定優勝廠商"}], "parse": [{"file": "6.建議書徵求說明書 .pdf", "role": "main", "chars": 72791, "pages": 92, "conversion": "pdf-numbered", "warnings": ["PDF 通道按纯文本逐行提取（不识别表格框线），评分表/前附表等请按文本行逐行核对，关键表格对照页图目视核对"]}, {"file": "[資誠PwC]食藥署116TFDA-DSC-010_20261122_v0.5.docx", "role": "", "chars": 180732, "pages": null, "conversion": "docx-native", "warnings": []}], "disq_count": 14, "disq_items": [{"text": "DQ-01 評選總分門檻", "trigger": "平均總評分未達70分", "consequence": "不得列為議價對象；若所有廠商均未達70分，優勝廠商從缺並廢標", "source": "6.建議書徵求說明書 .pdf 7、評選方式（5）A（L2293-L2299，第60頁）"}, {"text": "DQ-02 建議書抄襲雷同", "trigger": "廠商所提建議書內容彼此抄襲或相互雷同", "consequence": "採購評選委員會得將其規格評選均不予通過（視同未合格）", "source": "6.建議書徵求說明書 .pdf 7、評選方式（6）（L2318-L2319）"}, {"text": "DQ-03 未到場或遲到", "trigger": "未按指定時間地點到場，或未準時到場", "consequence": "仍逕行審查，並視同放棄簡報及詢答權利", "source": "6.建議書徵求說明書 .pdf 7、評選方式（2）（L2276-L2278）"}, {"text": "DQ-04 未出席簡報", "trigger": "廠商未出席簡報", "consequence": "評選委員得逕行依建議書內容及價格評選並排定序位", "source": "6.建議書徵求說明書 .pdf 7、評選方式（4）（L2289-L2291）"}, {"text": "DQ-05 建議書內容須涵蓋大綱", "trigger": "建議書未涵蓋「建議書大綱」所列項目", "consequence": "原文使用「必須涵蓋」，未載明不符時之後果（見 CLAR-02）", "source": "6.建議書徵求說明書 .pdf 6.2.1一般規則（L2011-L2012）"}, {"text": "DQ-06 裝訂與份數", "trigger": "建議書未一式12份，或以活頁方式裝訂", "consequence": "原文使用「並不得以活頁方式裝訂」，未載明不符時之後果", "source": "6.建議書徵求說明書 .pdf 6.2.1一般規則（L2016-L2020）"}, {"text": "DQ-07 頁次對照表", "trigger": "未依評分表項目編製「評選項目與建議書頁次對照表」置於封面次頁", "consequence": "原文使用「請依…編製」，未載明不符後果", "source": "6.建議書徵求說明書 .pdf 6.1建議書大綱（L1898-L1900）"}, {"text": "DQ-08 禁用大陸地區產品、模型與人員", "trigger": "採用中國大陸地區政府、法人、團體或受其控制之組織提供、開發或控制之產品、服務、技術、模型（含語言模型）或軟體元件；小組成員為大陸地區人民或受僱於大陸地區黨政軍機關、法人或團體；程式來源為大陸或港澳地區", "consequence": "原文禁止採用，未於投標階段載明專屬後果；履約階段違反依3.5.8計罰並可能影響契約；須於建議書列明並出具切結", "source": "6.建議書徵求說明書 .pdf 3.1.2（四）（L417-L424）；同文件 3.2.1（二）3（L664-L670）；同文件 3.5.3（四）（L1161-L1164）；同文件 4（六）（L1868）"}, {"text": "DQ-09 切結書不得為陸籍", "trigger": "保密切結書立切結書人為陸籍人士或使用大陸廠牌資通訊產品", "consequence": "切結內容所禁止事項（違反須賠償並負民刑事責任）", "source": "6.建議書徵求說明書 .pdf 附件8-1（L2354、L2361）"}, {"text": "DQ-10 資料出境與外部連線", "trigger": "偵查資料傳輸至公有雲、境外或未經核准環境；系統及元件具未經核准之對外連線、遙測、自動回傳；將本署資料作 AI 訓練", "consequence": "履約階段：影響安全時每次另計罰總價款5%懲罰性違約金；資料外洩每次罰總價金5%", "source": "6.建議書徵求說明書 .pdf 3.1.1（四）（L379-L385）；同文件 3.4.2（四）5（L906-L911）；同文件 3.5.8（L1386-L1388、L1628-L1631）"}, {"text": "DQ-11 履約懲罰性違約金上限", "trigger": "懲罰性違約金累計達契約總價金20%", "consequence": "本署得終止或解除契約", "source": "6.建議書徵求說明書 .pdf 3.5.8（四）（L1777-L1778）"}, {"text": "DQ-12 履約逾期扣點", "trigger": "專案各階段履約期限未完成；人員未經同意更換；弱點被第三方檢出中級以上；遭攻擊成功等", "consequence": "每日計扣2點／3點；每逾1點罰總價款0.3%（保固期間0.1%）；人員更換每人罰總價款2%；第三方檢出中級以上弱點每次罰總價金2%", "source": "6.建議書徵求說明書 .pdf 3.5.8（L1373-L1376、L1395-L1405、L1603-L1616、L1704-L1713）"}, {"text": "DQ-12b 賠償責任", "trigger": "因軟硬體設備安全漏洞、設計瑕疵或人員故意過失致第三方對本署提出訴訟", "consequence": "廠商無條件協助訴訟，賠償概由廠商負責", "source": "6.建議書徵求說明書 .pdf 3.5.8（七）（L1783-L1787）"}, {"text": "DQ-13 軟體授權", "trigger": "使用未經合法授權之軟體、識別標誌、圖檔、背景音樂", "consequence": "廠商負一切損失與責任，放棄先訴抗辯權並協助訴訟", "source": "6.建議書徵求說明書 .pdf 4（七）（L1876-L1879）"}], "written_keys": [], "decisions": {"gates": [], "clarifications": {}}, "draft": null}</script>
+<script>
+"use strict";
+/* ================= 数据与状态 ================= */
+const DATA = JSON.parse(document.getElementById("review-data").textContent);
+const API = "";               // "" = 离线（file://）；"/<token>/" = 服务模式
+const ONLINE = API !== "";
+const $ = s => document.querySelector(s);
+const MAX_LEVEL = 5, HISTORY_LIMIT = 50;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cp = o => JSON.parse(JSON.stringify(o));
+const uidc = (() => { let i = 0; return () => "x" + (++i); })();
+
+const S = {
+  tab: "overview", vol: {}, expanded: new Set(), undo: [], redo: [],
+  log: {},                                     // vol -> [ops]
+  treeEdit: false, numScheme: "chapter", treeSearch: "", structConfirmed: false,
+  savedLogLen: {}, guideSel: null, guideFilter: "all", guideSearch: "",
+  guideDirty: {}, guideRemoved: {},            // key -> {field:val} / key -> true
+  promiseDirty: {},
+  savedGuide: false, savedPromise: false,
+  online: ONLINE, failCount: 0,
+  fp: DATA.fp || null, stale: false, justSaved: false,   // 产物指纹基线 / 外部更新提示 / 自存宽限
+};
+for (const v of DATA.volumes) {
+  S.vol[v.name] = { nodes: reuid(v.nodes, v.name) };  // 卷名前缀：uid 全局唯一，防跨卷 locate 撞号
+  S.log[v.name] = [];
+  S.savedLogLen[v.name] = 0;
+  (function open1(list) { for (const n of list) { if (n.depth !== undefined ? n.depth <= 1 : true) { S.expanded.add(n.uid); open1(n.children); } } })(S.vol[v.name].nodes);
+}
+function reuid(list, p = "") {
+  return list.map((n, i) => ({ uid: p ? p + "/" + i : String(i), text: n.text,
+    src: n.src || [], desc: n.desc || null, children: reuid(n.children || [], (p ? p + "/" : "") + i) }));
+}
+
+/* ================= 基础 UI ================= */
+function noteFail() { S.failCount = (S.failCount || 0) + 1; if (S.failCount >= 3) goOffline(); }
+function noteOk() { S.failCount = 0; }
+function hasDirty() {
+  if (Object.keys(S.guideDirty).length || Object.keys(S.guideRemoved).length || Object.keys(S.promiseDirty).length) return true;
+  for (const v of Object.keys(S.vol)) if (S.log[v].length > S.savedLogLen[v]) return true;
+  return false;
+}
+/* 连接条三态：已连接 / 材料已被助手更新（可点击刷新）/ 离线。徽标是被动提示，
+   不自动重载——刷新动作永远由用户点击触发，编辑主链路不经过心跳。 */
+function renderConn() {
+  const c = $("#conn");
+  if (!S.online) { c.textContent = "离线模式"; c.classList.add("off"); c.classList.remove("stale"); c.onclick = null; return; }
+  if (S.stale) {
+    c.textContent = hasDirty() ? "材料已被助手更新 · 有未保存编辑，点此刷新" : "材料已被助手更新 · 点此刷新";
+    c.classList.add("stale"); c.classList.remove("off"); c.onclick = connRefresh; return;
+  }
+  c.textContent = "已连接 · 本地服务"; c.classList.remove("stale"); c.classList.remove("off"); c.onclick = null;
+}
+function connRefresh() {
+  if (hasDirty() && !confirm("底层材料已被助手更新。未保存的编辑已暂存为草稿（恢复草稿可能覆盖新写入的内容），确定现在刷新？")) return;
+  location.reload();
+}
+function toast(msg, err) {
+  const t = document.createElement("div");
+  t.className = "toast" + (err ? " err" : ""); t.textContent = msg;
+  $("#toasts").appendChild(t);
+  setTimeout(() => t.remove(), err ? 5200 : 3200);
+}
+function setSaveState(el, st, extra) {
+  if (!st) { el.hidden = true; return; }
+  el.hidden = false;
+  el.className = "savestate " + (st === "saved" ? "saved" : st === "saving" ? "saving" : st === "error" ? "error" : "");
+  const t = el.querySelector("span:last-child");
+  if (st === "saving") t.textContent = "保存中…";
+  else if (st === "dirty") t.textContent = "未保存";
+  else if (st === "saved") t.textContent = "已保存 · " + (extra || "刚刚");
+  else if (st === "error") { t.textContent = "保存失败 · "; const b = document.createElement("button"); b.className = "retry"; b.textContent = "点击重试"; b.onclick = () => saveAll(); t.appendChild(b); }
+  else if (st === "conflict") t.textContent = "有新版本 · 请在上方提示中选择";
+}
+function dirtyState() {
+  const tDirty = Object.keys(S.vol).some(v => S.log[v].length > S.savedLogLen[v]);
+  const gDirty = Object.keys(S.guideDirty).length > 0 || Object.keys(S.guideRemoved).length > 0;
+  const pDirty = Object.keys(S.promiseDirty).length > 0;
+  return { tDirty, gDirty, pDirty, any: tDirty || gDirty || pDirty };
+}
+function refreshSaveStates() {
+  const d = dirtyState();
+  const els = [["#savestate", d.any], ["#tree-savestate", d.tDirty], ["#guide-savestate", d.gDirty], ["#promise-savestate", d.pDirty]];
+  for (const [sel, dirty] of els) { const el = $(sel); if (el) setSaveState(el, dirty ? "dirty" : (S.lastSaved ? "saved" : ""), dirty ? "" : S.lastSaved); }
+  if (!d.any && S.lastSaved) { const el = $("#savestate"); setSaveState(el, "saved", S.lastSaved); }
+}
+function tabCount() {
+  let leaves = 0, rows = DATA.guide.rows.length;
+  for (const v of DATA.volumes) (function w(ns) { for (const n of ns) { if (!n.children.length) leaves++; w(n.children); } })(S.vol[v.name].nodes);
+  $("#cnt-tree").textContent = leaves;
+  $("#cnt-guide").textContent = rows;
+  $("#cnt-promise").textContent = DATA.promise.rows.length;
+  const ovCnt = $("#ov-tree-cnt"); if (ovCnt) ovCnt.textContent = leaves;
+}
+function renderTabs() {
+  // 写作指引/承诺清单按阶段显隐：数据未生成时不出现（空态横幅取消，避免空 tab 误导）
+  const has = sel => !!(DATA[sel] && (DATA[sel].rows || []).length);
+  document.querySelectorAll(".tabs button").forEach(b => {
+    if (b.dataset.tab === "guide") b.hidden = !has("guide");
+    if (b.dataset.tab === "promise") b.hidden = !has("promise");
+  });
+}
+function switchTab(name) {
+  const btn = document.querySelector(`.tabs button[data-tab="${name}"]`);
+  if (!btn || btn.hidden) name = "overview";  // 隐藏 tab 的跳转/hash 一律回总览
+  S.tab = name;
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + name));
+  history.replaceState(null, "", "#tab=" + name);
+}
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+/* 首访引导条：只在第一次出现，「知道了」/✕ 都算已读 */
+$("#ov-tree-go").onclick = () => switchTab("tree");
+(function () {
+  let done = false;
+  try { done = !!localStorage.getItem("review-onboard-done"); } catch (e) { done = false; }
+  const bar = $("#onboard");
+  const dismiss = () => { bar.hidden = true; try { localStorage.setItem("review-onboard-done", "1"); } catch (e) {} };
+  if (!done) bar.hidden = false;
+  $("#onboard-ok").onclick = dismiss;
+  $("#onboard-x").onclick = dismiss;
+})();
+
+/* ================= 编号预览 ================= */
+const CN = "一二三四五六七八九十";
+function cnNum(n) { if (n <= 10) return CN[n - 1] || String(n); if (n < 20) return "十" + (n % 10 ? CN[n % 10 - 1] : ""); return CN[Math.floor(n / 10) - 1] + "十" + (n % 10 ? CN[n % 10 - 1] : ""); }
+function numberingMap(volName) {
+  const map = {}; const counters = [0, 0, 0, 0, 0]; let inFront = true;
+  (function walk(list, depth) {
+    let sib = 0;
+    for (const n of list) {
+      if (inFront && n.text === "目录") { inFront = false; map[n.uid] = ""; walk(n.children, depth + 1); continue; }
+      if (inFront) { map[n.uid] = ""; walk(n.children, depth + 1); continue; }
+      sib++;  // 封面/目录不占章号：只有参与编号的节点递增（与合册引擎 in_front 规则对齐）
+      for (let i = depth; i < 5; i++) counters[i] = 0;
+      counters[depth - 1] = sib;
+      if (S.numScheme === "none") map[n.uid] = "";
+      else if (S.numScheme === "chapter") map[n.uid] = depth === 1 ? "第" + cnNum(counters[0]) + "章" : counters.slice(0, depth).join(".");
+      else if (S.numScheme === "decimal") map[n.uid] = counters.slice(0, depth).join(".");
+      else map[n.uid] = depth === 1 ? cnNum(counters[0]) + "、" : depth === 2 ? "（" + cnNum(counters[1]) + "）" : counters.slice(0, depth).join(".");
+      walk(n.children, depth + 1);
+    }
+  })(S.vol[volName].nodes, 1);
+  return map;
+}
+
+function refreshNumbering() {
+  for (const v of DATA.volumes) {
+    const m = numberingMap(v.name);
+    document.querySelectorAll(`[data-vol="${CSS.escape(v.name)}"] .npre`).forEach(el => {
+      el.textContent = m[el.dataset.uid] || ""; el.style.visibility = m[el.dataset.uid] ? "visible" : "hidden";
+    });
+  }
+}
+$("#num-sel").onchange = e => { S.numScheme = e.target.value; refreshNumbering(); };
+
+/* ================= 树：查找 / 动作 / 日志 ================= */
+/* 身份与寻址分离：uid 只作身份（服务端节点=构建路径串，新节点=x 序号），
+   路径/父级/兄弟一律经 locate() 走树取得。 */
+function locate(uid, volName) {
+  for (const vn of Object.keys(S.vol)) {
+    if (volName && vn !== volName) continue;
+    const found = (function w(list, path) {
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].uid === uid) return { node: list[i], path: [...path, i], parent: null, parentPath: [], index: i };
+        const sub = w(list[i].children, [...path, i]);
+        if (sub) {
+          if (sub.parent === null) { sub.parent = list[i]; sub.parentPath = [...path, i]; }
+          return sub;
+        }
+      }
+      return null;
+    })(S.vol[vn].nodes, []);
+    if (found) return { vol: vn, ...found };
+  }
+  return null;
+}
+function findNode(uid, volName) { const l = locate(uid, volName); return l ? { vol: l.vol, node: l.node, path: l.path } : null; }
+function isAncestor(ancUid, uid) {
+  const a = locate(ancUid); if (!a) return false;
+  return (function w(ns) { for (const n of ns) { if (n.uid === uid) return true; if (w(n.children)) return true; } return false; })(a.node.children);
+}
+function sibsOf(loc) { return loc.parent ? loc.parent.children : S.vol[loc.vol].nodes; }
+function snap() {
+  S.undo.push({ tree: cp(Object.fromEntries(Object.entries(S.vol).map(([k, v]) => [k, v.nodes]))), log: cp(S.log) });
+  if (S.undo.length > HISTORY_LIMIT) S.undo.shift();
+  S.redo = [];
+}
+function stateNow() { return { tree: Object.fromEntries(Object.entries(S.vol).map(([k, v]) => [k, v.nodes])), log: S.log }; }
+function doUndo() {
+  const s = S.undo.pop(); if (!s) return;
+  S.redo.push(stateNow());
+  for (const k of Object.keys(S.vol)) { S.vol[k].nodes = s.tree[k]; S.log[k] = s.log[k]; }
+  renderVolumes(); refreshNumbering(); toast("已撤销");
+}
+function doRedo() {
+  const s = S.redo.pop(); if (!s) return;
+  S.undo.push(stateNow());
+  for (const k of Object.keys(S.vol)) { S.vol[k].nodes = s.tree[k]; S.log[k] = s.log[k]; }
+  renderVolumes(); refreshNumbering();
+}
+document.addEventListener("keydown", e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && S.treeEdit) {
+    e.preventDefault(); if (e.shiftKey) doRedo(); else doUndo();
+  }
+});
+function pushLog(volName, op) { S.log[volName].push(op); renderVolumes(); refreshNumbering(); refreshSaveStates(); draftSoon(); }
+function actRename(uid, text) { const f = findNode(uid); if (!f || !text.trim()) return; snap(); f.node.text = text.trim(); pushLog(f.vol, { op: "rename", path: f.path, text: text.trim() }); }
+function actAdd(parentUid, index, volName) {
+  let sibs, parentPath = [], vol, childDepth = 1;
+  if (parentUid) {
+    const p = locate(parentUid); if (!p) return;
+    childDepth = p.path.length + 1;
+    if (childDepth > MAX_LEVEL) return toast("层级封顶 5 级，不能再加子级", 1);
+    sibs = p.node.children; parentPath = p.path; vol = p.vol;
+  } else { vol = volName || DATA.volumes[0].name; sibs = S.vol[vol].nodes; }
+  const idx = Math.max(0, Math.min(index ?? sibs.length, sibs.length));
+  snap();
+  sibs.splice(idx, 0, { uid: uidc(), text: "新章节", src: [], desc: null, children: [] });
+  pushLog(vol, { op: "add", parent: parentPath, index: idx, text: "新章节" });
+  if (parentUid) S.expanded.add(parentUid);
+}
+function actRemove(uid) {
+  const loc = locate(uid); if (!loc) return;
+  snap();
+  sibsOf(loc).splice(loc.index, 1);
+  pushLog(loc.vol, { op: "remove", path: loc.path });
+}
+function actMove(uid, toParentUid, index) {
+  const loc = locate(uid); if (!loc) return;
+  const tp = toParentUid ? locate(toParentUid) : null;
+  if (toParentUid && (toParentUid === uid || isAncestor(uid, toParentUid))) return toast("不能移动到自身或其子孙节点内", 1);
+  if (tp && tp.path.length + 1 > MAX_LEVEL) return toast("层级封顶 5 级，不能移入该位置", 1);
+  snap();
+  sibsOf(loc).splice(loc.index, 1);
+  const newSibs = tp ? tp.node.children : S.vol[loc.vol].nodes;
+  const idx = Math.max(0, Math.min(index ?? 0, newSibs.length));
+  newSibs.splice(idx, 0, loc.node);
+  pushLog(loc.vol, { op: "move", path: loc.path, to_parent: tp ? tp.path : [], index: idx });
+}
+function actUpDown(uid, dir) {
+  const loc = locate(uid); if (!loc) return;
+  const sibs = sibsOf(loc), i = loc.index, j = i + dir;
+  if (j < 0 || j >= sibs.length) return;
+  snap();
+  [sibs[i], sibs[j]] = [sibs[j], sibs[i]];
+  pushLog(loc.vol, { op: "move", path: loc.path, to_parent: loc.parentPath, index: j });
+}
+function actPromote(uid) {
+  const loc = locate(uid); if (!loc) return;
+  if (!loc.parent) return toast("根级章节不能再升级", 1);
+  snap();
+  sibsOf(loc).splice(loc.index, 1);
+  const gp = locate(loc.parent.uid);
+  const gpSibs = gp.parent ? gp.parent.children : S.vol[gp.vol].nodes;
+  gpSibs.splice(gp.index + 1, 0, loc.node);
+  const nl = locate(loc.node.uid);
+  pushLog(loc.vol, { op: "move", path: loc.path, to_parent: nl.path.slice(0, -1), index: nl.index });
+}
+function actDemote(uid) {
+  const loc = locate(uid); if (!loc) return;
+  if (loc.index === 0) return toast("同层第一个节点没有前一个同级可并入", 1);
+  if (loc.path.length + 1 > MAX_LEVEL) return toast("层级封顶 5 级，不能再降级", 1);
+  const prev = sibsOf(loc)[loc.index - 1];
+  snap();
+  sibsOf(loc).splice(loc.index, 1);
+  prev.children.push(loc.node);
+  const nl = locate(loc.node.uid);
+  pushLog(loc.vol, { op: "move", path: loc.path, to_parent: nl.path.slice(0, -1), index: nl.index });
+}
+
+/* ================= 树渲染 ================= */
+function structCount() {
+  let n = 0;
+  for (const v of Object.keys(S.log)) for (const op of S.log[v].slice(S.savedLogLen[v])) if (op.op !== "rename") n++;
+  return n;
+}
+function renderStructBar() {
+  const slot = $("#structbar-slot"); slot.innerHTML = "";
+  if (!S.treeEdit || S.structConfirmed || structCount() === 0) return;
+  const bar = document.createElement("div");
+  bar.className = "structbar"; bar.id = "struct-confirm";
+  bar.innerHTML = `检测到结构性修改（新增/删除/移动节点 ${structCount()} 处）——保存后，后续 AI 将以新目录为准继续工作（生成正文等）。纯改名不会触发本提示。`;
+  const b1 = document.createElement("button"); b1.className = "btn sm"; b1.style.marginRight = "8px"; b1.textContent = "返回修改";
+  b1.onclick = () => { bar.remove(); };
+  const b2 = document.createElement("button"); b2.className = "btn sm warn"; b2.textContent = "继续保存";
+  b2.onclick = () => { S.structConfirmed = true; renderStructBar(); saveAll(); };
+  bar.appendChild(document.createElement("br")); bar.appendChild(b1); bar.appendChild(b2);
+  slot.appendChild(bar);
+}
+function nodeBadges(n) {
+  const ids = [...new Set([...(n.src || []), ...((n.desc && n.desc.理由来源 ? n.desc.理由来源 : "").split(/[,，、]/).filter(Boolean))])];
+  return ids.filter(id => /^(MAND|TPL|REQ|SCORE)-\d+$/i.test(id));
+}
+/* 编号的用户口径：徽章/图例/弹窗标题一律人话短标签，原始编号退到 title 与溯源弹窗（对账、与登记表核对用） */
+const ID_ZH = { MAND: "强制 ", TPL: "格式件 ", REQ: "要求 ", SCORE: "评分 " };
+const TYPE_ZH = { MAND: "资格/强制条款", TPL: "格式件（招标方给定）", REQ: "商务技术要求", SCORE: "评分项" };
+function zhId(id) { return String(id).replace(/^(MAND|TPL|REQ|SCORE)-(\d+)$/i, (_, p1, p2) => ID_ZH[p1.toUpperCase()] + p2); }
+function renderVolumes() {
+  const host = $("#volumes"); host.innerHTML = "";
+  const q = S.treeSearch.trim().toLowerCase();
+  let matchTotal = 0;
+  for (const v of DATA.volumes) {
+    const volEl = document.createElement("div"); volEl.className = "vol";
+    volEl.dataset.vol = v.name;
+    const numMap = numberingMap(v.name);
+    const head = document.createElement("div"); head.className = "vol-head";
+    head.innerHTML = `<span class="vn">${esc(v.name)}</span><span class="vc num">${S.vol[v.name].nodes.length} 个顶层章节</span>`;
+    const ib = document.createElement("button"); ib.className = "info-btn"; ib.textContent = "i"; ib.title = "收起/展开图例";
+    ib.onclick = () => legendEl.hidden = !legendEl.hidden;
+    head.appendChild(ib); volEl.appendChild(head);
+    const legendEl = document.createElement("div"); legendEl.className = "legend";
+    legendEl.innerHTML = `<span class="lead">彩色标签＝这一章和招标文件的关系：</span><span class="badge MAND">红＝缺了就废标的强制要求</span><span class="badge TPL">蓝＝招标方给定的格式模板</span><span class="badge REQ">绿＝商务技术要求</span><span class="badge SCORE">黄＝评审打分项</span><span class="lg-act">点任何标签看招标原文</span>`;
+    volEl.appendChild(legendEl);
+    if (v.scope) { const sc = document.createElement("div"); sc.className = "scope"; sc.textContent = "编制说明：" + v.scope; volEl.appendChild(sc); }
+    const rows = document.createElement("div"); rows.className = "rows";
+    matchTotal += renderRows(rows, S.vol[v.name].nodes, v.name, numMap, q, 0);
+    volEl.appendChild(rows); host.appendChild(volEl);
+  }
+  $("#tree-match").hidden = !q;
+  if (q) $("#tree-match").textContent = matchTotal + " 个匹配";
+}
+function rowMatches(n, q) {
+  if (!q) return true;
+  const self = n.text.toLowerCase().includes(q) || ((n.desc && n.desc.概述) || "").toLowerCase().includes(q);
+  return self || n.children.some(c => rowMatches(c, q));
+}
+function renderRows(host, list, volName, numMap, q, depth, parentUid) {
+  let count = 0;
+  for (let i = 0; i < list.length; i++) {
+    const n = list[i];
+    if (q && !rowMatches(n, q)) continue;
+    count++;
+    host.appendChild(renderRow(n, volName, numMap, depth, i, parentUid));
+    if (n.children.length && (S.expanded.has(n.uid) || q)) {
+      const kids = document.createElement("div"); kids.className = "kids";
+      count += renderRows(kids, n.children, volName, numMap, q, depth + 1, n.uid);
+      host.appendChild(kids);
+    }
+  }
+  return count;
+}
+function renderRow(n, volName, numMap, depth, idx, parentUid) {
+  const row = document.createElement("div"); row.className = "row"; row.dataset.uid = n.uid;
+  const line = document.createElement("div"); line.className = "line"; line.style.marginLeft = (depth * 0) + "px";
+  const tw = document.createElement("span"); tw.className = "tw" + (n.children.length ? "" : " nofill");
+  tw.textContent = n.children.length ? (S.expanded.has(n.uid) ? "▼" : "▶") : "";
+  tw.onclick = () => { S.expanded.has(n.uid) ? S.expanded.delete(n.uid) : S.expanded.add(n.uid); renderVolumes(); refreshNumbering(); };
+  line.appendChild(tw);
+  if (S.treeEdit) {
+    const grip = document.createElement("span"); grip.className = "grip"; grip.title = "拖拽移动：节点上/下边缘=插到同级前后，中间=并入其子节点"; grip.textContent = "⋮⋮"; grip.draggable = true;
+    grip.ondragstart = e => { e.dataTransfer.setData("text/uid", n.uid); S.dragUid = n.uid; row.classList.add("dragging"); };
+    grip.ondragend = () => { row.classList.remove("dragging"); S.dragUid = null; };
+    line.appendChild(grip);
+  }
+  const pre = document.createElement("span"); pre.className = "npre"; pre.dataset.uid = n.uid; pre.textContent = numMap[n.uid] || "";
+  if (!numMap[n.uid]) pre.style.visibility = "hidden";
+  line.appendChild(pre);
+  const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = n.text;
+  nm.title = [n.text, n.desc && n.desc.概述, n.desc && n.desc.归位理由].filter(Boolean).join("｜");
+  nm.ondblclick = () => { if (!S.treeEdit) return; inlineRename(nm, n.text, t => actRename(n.uid, t)); };
+  line.appendChild(nm);
+  for (const id of nodeBadges(n)) {
+    const b = document.createElement("span");
+    const t = id.split("-")[0].toUpperCase();
+    b.className = "badge " + t; b.textContent = zhId(id);
+    b.title = `${zhId(id)}（${id}） ${TYPE_ZH[t] || ""} · 点击看原文与出处`;
+    b.onclick = () => { hideTip(); openTrace(id); };
+    b.addEventListener("mouseenter", () => showTip(b, id));
+    b.addEventListener("mouseleave", hideTip);
+    line.appendChild(b);
+  }
+  if (n.desc && n.desc["交付形态"]) { const c = document.createElement("span"); c.className = "chip"; c.textContent = n.desc["交付形态"]; line.appendChild(c); }
+  if (S.treeEdit) {
+    const ovl = document.createElement("span"); ovl.className = "ovl"; ovl.textContent = (n.desc && n.desc.概述) || ""; line.appendChild(ovl);
+    const btns = document.createElement("span"); btns.className = "rowbtns";
+    const mk = (txt, title, fn, cls) => { const b = document.createElement("button"); b.textContent = txt; b.title = title; if (cls) b.className = cls; b.onclick = e => { e.stopPropagation(); fn(); }; return b; };
+    btns.appendChild(mk("上移", "上移", () => actUpDown(n.uid, -1)));
+    btns.appendChild(mk("下移", "下移", () => actUpDown(n.uid, 1)));
+    btns.appendChild(mk("改名", "改名（也可双击名称）", () => inlineRename(nm, n.text, t => actRename(n.uid, t))));
+    btns.appendChild(mk("加同级", "新增同级", () => actAdd(parentUid, idx + 1, volName)));
+    const add = mk("加子级", depth + 1 > MAX_LEVEL ? "层级封顶 5 级" : "新增子级", () => actAdd(n.uid, 0));
+    if (depth + 1 > MAX_LEVEL) add.disabled = true;
+    btns.appendChild(add);
+    const del = mk("", "删除（含子节点）", () => {
+      if (del.classList.contains("arm")) actRemove(n.uid);
+      else { del.classList.add("arm"); del.title = "再点一次确认删除（含子节点）"; setTimeout(() => { del.classList.remove("arm"); del.title = "删除（含子节点）"; }, 2500); }
+    });
+    del.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2.5 4.2h11" stroke-linecap="round"/><path d="M5.8 4.2V3c0-.4.3-.8.8-.8h2.8c.5 0 .8.4.8.8v1.2"/><path d="M4.2 4.2l.6 8.9c0 .5.4.9.9.9h4.6c.5 0 .9-.4.9-.9l.6-8.9" stroke-linejoin="round"/><path d="M6.6 6.6v4.2M9.4 6.6v4.2" stroke-linecap="round"/></svg>删除';
+    btns.appendChild(del);
+    ["封面", "目录"].includes(n.text) && (del.title = "删除（含子节点）——整本生成按名识别「" + n.text + "」", btns.title = "「封面」「目录」由整本生成按名识别，改名/删除会影响封面页与目录页生成");
+    line.appendChild(btns);
+  }
+  row.appendChild(line);
+  row.ondragover = e => {
+    if (!S.treeEdit) return;
+    e.preventDefault();
+    const srcUid = S.dragUid || e.dataTransfer.getData("text/uid"); if (!srcUid || srcUid === n.uid || isAncestor(srcUid, n.uid)) return;
+    const r = row.getBoundingClientRect(); const y = (e.clientY - r.top) / r.height;
+    row.classList.remove("drop-above", "drop-below", "drop-inside");
+    row.classList.add(y < .25 ? "drop-above" : y > .75 ? "drop-below" : "drop-inside");
+  };
+  row.ondragleave = () => row.classList.remove("drop-above", "drop-below", "drop-inside");
+  row.ondrop = e => {
+    e.preventDefault();
+    const cls = ["drop-above", "drop-below", "drop-inside"].find(c => row.classList.contains(c));
+    row.classList.remove(...cls ? [cls] : []);
+    const srcUid = S.dragUid || e.dataTransfer.getData("text/uid"); if (!srcUid) return;
+    const r = row.getBoundingClientRect(); const y = (e.clientY - r.top) / r.height;
+    if (y < .25) actMove(srcUid, parentUid, idx);
+    else if (y > .75) actMove(srcUid, parentUid, idx + 1);
+    else { if (depth + 1 > MAX_LEVEL) return toast("层级封顶 5 级", 1); actMove(srcUid, n.uid, n.children.length); }
+  };
+  row.oncontextmenu = e => { if (S.treeEdit) { e.preventDefault(); openCtx(e.clientX, e.clientY, n, volName); } };
+  return row;
+}
+function inlineRename(nm, old, cb) {
+  const input = document.createElement("input"); input.value = old;
+  nm.textContent = ""; nm.appendChild(input); input.focus(); input.select();
+  let done = false;
+  const fin = ok => { if (done) return; done = true; const v = input.value; if (ok && v !== old) cb(v); else nm.textContent = old; };
+  input.onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") fin(true); if (e.key === "Escape") fin(false); };
+  input.onblur = () => fin(true);
+  input.onclick = e => e.stopPropagation();
+}
+let ctxEl = null;
+function openCtx(x, y, n, volName) {
+  closeCtx();
+  const loc = locate(n.uid);
+  ctxEl = document.createElement("div"); ctxEl.className = "ctxmenu";
+  const items = [
+    ["升级（上移一层）", () => actPromote(n.uid), !loc.parent, ""],
+    ["降级（并入上一节点）", () => actDemote(n.uid), loc.index === 0 || loc.path.length >= MAX_LEVEL, loc.index === 0 ? "同层第一个节点没有前一个同级可并入" : "层级封顶 5 级，不能再降级"],
+    ["上移", () => actUpDown(n.uid, -1), loc.index === 0, ""],
+    ["下移", () => actUpDown(n.uid, 1), false, ""],
+    ["新增同级", () => actAdd(loc.parent ? loc.parent.uid : null, loc.index + 1, volName), false, ""],
+    ["新增子级", () => actAdd(n.uid, 0), loc.path.length >= MAX_LEVEL, "层级封顶 5 级"],
+    ["删除（含子节点）", () => actRemove(n.uid), false, ""],
+  ];
+  for (const [txt, fn, dis, why] of items) {
+    const b = document.createElement("button"); b.textContent = txt;
+    if (txt.startsWith("删除")) b.className = "danger";
+    if (dis) { b.disabled = true; if (why) b.title = why; }
+    b.onclick = () => { closeCtx(); fn(); };
+    ctxEl.appendChild(b);
+  }
+  document.body.appendChild(ctxEl);
+  const r = ctxEl.getBoundingClientRect();
+  ctxEl.style.left = Math.min(x, innerWidth - r.width - 8) + "px";
+  ctxEl.style.top = Math.min(y, innerHeight - r.height - 8) + "px";
+}
+function closeCtx() { if (ctxEl) { ctxEl.remove(); ctxEl = null; } }
+document.addEventListener("click", closeCtx);
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeCtx(); });
+$("#tree-edit-btn").onclick = () => { S.treeEdit = true; renderTreeMode(); };
+$("#tree-done-btn").onclick = () => {
+  saveAll(() => { S.treeEdit = false; renderTreeMode(); });
+};
+function renderTreeMode() {
+  $("#tree-edit-btn").hidden = S.treeEdit; $("#tree-done-btn").hidden = !S.treeEdit;
+  $("#tree-hint").hidden = !S.treeEdit;
+  renderVolumes(); refreshNumbering(); renderStructBar();
+}
+$("#tree-search").oninput = e => { S.treeSearch = e.target.value; renderVolumes(); refreshNumbering(); };
+
+/* ================= 徽章悬浮摘要 ================= */
+const tipEl = document.createElement("div"); tipEl.id = "tip"; tipEl.hidden = true; document.body.appendChild(tipEl);
+function showTip(badge, id) {
+  const r = (DATA.registry || {})[id];
+  if (!r) return;  // 没有登记原文的编号不给空壳预览，点开溯源看悬空提示
+  const t = id.split("-")[0].toUpperCase();
+  tipEl.innerHTML = `<div class="t-head">${esc(zhId(id))}<span class="t-code">（${esc(id)} · ${TYPE_ZH[t] || ""}${r.score ? " · " + esc(r.score) : ""}）</span></div>`
+    + `<div class="t-quote">${esc((r.text || "").slice(0, 60))}${(r.text || "").length > 60 ? "…" : ""}</div>`
+    + `<div class="t-src">${esc(r.source || "")}</div>`;
+  tipEl.hidden = false;
+  const rect = badge.getBoundingClientRect();
+  tipEl.style.left = Math.max(8, Math.min(rect.left, innerWidth - tipEl.offsetWidth - 12)) + "px";
+  let top = rect.bottom + 6;
+  if (top + tipEl.offsetHeight > innerHeight - 8) top = rect.top - tipEl.offsetHeight - 6;
+  tipEl.style.top = Math.max(8, top) + "px";
+}
+function hideTip() { tipEl.hidden = true; }
+window.addEventListener("scroll", hideTip, true);
+
+/* ================= 溯源弹窗 ================= */
+function openTrace(id) {
+  const r = (DATA.registry || {})[id];
+  const mask = document.createElement("div"); mask.className = "mask";
+  const m = document.createElement("div"); m.className = "modal";
+  m.innerHTML = `<button class="close" title="关闭">✕</button><h4>来源追溯 · ${esc(zhId(id))}</h4>`;
+  if (!r) { const p = document.createElement("p"); p.className = "muted small"; p.textContent = `这条编号没有登记原文（引用悬空）——可能是目录引用了不存在的来源编号。`; m.appendChild(p); }
+  else {
+    const meta = document.createElement("div"); meta.className = "small muted";
+    meta.innerHTML = `<span class="badge ${esc(id.split("-")[0])}">${esc(zhId(id))}</span> <span class="mono">${esc(id)}</span> ${esc(r.source || "出处未登记")}`;
+    m.appendChild(meta);
+    const q = document.createElement("div"); q.className = "srctext"; q.textContent = r.text || "（未存登记原文，出处见上方）"; m.appendChild(q);
+    const ctxHost = document.createElement("div"); m.appendChild(ctxHost);
+    if (ONLINE && r.file && r.line) {
+      ctxHost.textContent = "正在加载原文上下文…";
+      fetch(API + "context?file=" + encodeURIComponent(r.file) + "&line=" + r.line)
+        .then(x => x.json()).then(j => {
+          if (!j.ok) { ctxHost.textContent = j.error || "原文上下文不可用。"; return; }
+          ctxHost.innerHTML = "";
+          const blk = document.createElement("div"); blk.className = "ctxblk";
+          blk.innerHTML = `<div class="cl" style="background:var(--line-soft);color:var(--ink-2)">原文上下文 L${j.from}-L${j.to} · ${esc(j.file)}</div>`;
+          for (const l of j.lines) {
+            const d = document.createElement("div"); d.className = "cl" + (l.no === r.line ? " hit" : "");
+            d.innerHTML = `<span class="no num">${l.no}</span><span>${esc(l.text) || " "}</span>`;
+            blk.appendChild(d);
+          }
+          ctxHost.appendChild(blk);
+        }).catch(() => ctxHost.textContent = "原文上下文加载失败（服务断开）。");
+    } else if (r.file && r.line) {
+      const p = document.createElement("p"); p.className = "muted small"; p.style.marginTop = "8px";
+      p.textContent = `出处 ${r.file} L${r.line}——连上评审页面的本地服务后可看原文上下文切片。`;
+      m.appendChild(p);
+    }
+  }
+  mask.appendChild(m); $("#modal-slot").appendChild(mask);
+  mask.onclick = e => { if (e.target === mask || e.target.className === "close") mask.remove(); };
+  document.addEventListener("keydown", function esc2(e) { if (e.key === "Escape") { mask.remove(); document.removeEventListener("keydown", esc2); } });
+  m.querySelector(".close").onclick = () => mask.remove();
+}
+
+/* ================= 写作指引 ================= */
+const MODES = ["素材修订", "格式跟随", "推理撰写"];
+const MODE_TIP = { "素材修订": "从历史标书/素材拷贝原文，按本项目改写",
+                   "格式跟随": "按招标方给定格式原件填空适配",
+                   "推理撰写": "按招标要求针对本项目新写" };
+function rowByKey(key) { return DATA.guide.rows.find(r => r.key === key) || null; }
+function guideFlags(key) {
+  const row = rowByKey(key); const out = [];
+  const inTree = guideTreeKeys().has(key);
+  if (!row && inTree) out.push("unassigned");
+  if (row && !inTree) out.push("offtree");
+  if (row && /【缺/.test(row.note || "")) out.push("missing");
+  if (row && DATA.written_keys.includes(key)) out.push("written");
+  return out;
+}
+function guideTreeKeys() {
+  const s = new Set();
+  for (const v of DATA.volumes) {
+    const pre = DATA.volumes.length > 1 ? v.name + "/" : "";
+    (function w(ns) { for (const n of ns) { s.add(pre + n.text); w(n.children); } })(S.vol[v.name].nodes);
+  }
+  return s;
+}
+function renderGuidePills() {
+  const host = $("#guide-pills"); host.innerHTML = "";
+  const counts = { all: 0, missing: 0, unassigned: 0, offtree: 0, pending: 0, written: 0 };
+  const leaves = guideLeafKeys();
+  for (const k of leaves) {
+    const f = guideFlags(k); counts.all++;
+    if (f.includes("missing")) counts.missing++;
+    if (f.includes("unassigned")) counts.unassigned++;
+    if (f.includes("offtree")) counts.offtree++;
+    if (f.includes("written")) counts.written++; else counts.pending++;
+  }
+  const defs = [["all", "全部", false], ["missing", "缺素材", true], ["unassigned", "未分配", true], ["offtree", "不在目录", true], ["pending", "待写", false], ["written", "已写", false]];
+  for (const [id, label, warn] of defs) {
+    const b = document.createElement("button");
+    b.textContent = label + " " + counts[id];
+    if (S.guideFilter === id) b.classList.add("active");
+    if (warn) b.classList.add("warnpill"); if (id === "written") b.classList.add("okpill");
+    if (counts[id] === 0 && id !== "all") { b.disabled = true; b.title = `${label}：没有行`; }
+    b.onclick = () => { S.guideFilter = id; renderGuideTree(); renderGuidePills(); };
+    host.appendChild(b);
+  }
+}
+function guideLeafKeys() {
+  const list = [];
+  for (const v of DATA.volumes) {
+    const pre = DATA.volumes.length > 1 ? v.name + "/" : "";
+    (function w(ns) { for (const n of ns) { if (!n.children.length) list.push(pre + n.text); w(n.children); } })(S.vol[v.name].nodes);
+  }
+  return list;
+}
+function renderGuideTree() {
+  const host = $("#guide-tree"); host.innerHTML = "";
+  const q = S.guideSearch.trim().toLowerCase();
+  const sel = S.guideSel;
+  let anyShown = false;
+  for (const v of DATA.volumes) {
+    const pre = DATA.volumes.length > 1 ? v.name + "/" : "";
+    if (DATA.volumes.length > 1) {
+      const vh = document.createElement("div"); vh.className = "small muted"; vh.style.cssText = "margin:6px 0 2px;font-weight:600";
+      vh.textContent = v.name; host.appendChild(vh);
+    }
+    anyShown = renderGNodes(host, S.vol[v.name].nodes, pre, q, sel, 0, v.name) || anyShown;
+  }
+  if (!anyShown) { const p = document.createElement("p"); p.className = "muted small"; p.textContent = q ? "没有命中的章节——换个筛选或清空搜索。" : "目录还没有节点。"; host.appendChild(p); }
+  const offHost = $("#guide-offtree"); offHost.innerHTML = "";
+  const treeKeys = guideTreeKeys();
+  const off = DATA.guide.rows.map(r => r.key).filter(k => !treeKeys.has(k));
+  if (off.length) {
+    const t = document.createElement("div"); t.className = "small"; t.style.cssText = "color:var(--warn);font-weight:600;margin-top:10px;display:flex;gap:6px;align-items:center";
+    t.textContent = `⚠ 不在目录 ${off.length} 节`; offHost.appendChild(t);
+    for (const k of off) {
+      const d = document.createElement("div"); d.className = "gnode"; d.title = `『${k}』不在目录叶子中——节名须与目录逐字一致`;
+      d.innerHTML = `<span class="dot warn"></span><span>${esc(k)}</span>`;
+      d.onclick = () => { S.guideSel = k; renderGuideTree(); renderGuideDetail(); };
+      offHost.appendChild(d);
+    }
+  }
+}
+function renderGNodes(host, ns, pre, q, sel, depth, volName) {
+  let any = false;
+  for (const n of ns) {
+    const key = pre + n.text;
+    const flags = guideFlags(key);
+    const okFilter = S.guideFilter === "all" || flags.includes(S.guideFilter) || (S.guideFilter === "pending" && !flags.includes("written") && !flags.includes("unassigned"));
+    const hitQ = !q || key.toLowerCase().includes(q);
+    const childHit = renderGNodesNeedsChild(n, pre, q);
+    if (!hitQ && !childHit) continue;
+    if (S.guideFilter !== "all" && !okFilter && !childHit) continue;
+    any = true;
+    const d = document.createElement("div"); d.className = "gnode" + (sel === key ? " sel" : "");
+    d.style.marginLeft = (depth * 12 + 6) + "px";
+    const dotCls = flags.includes("unassigned") ? "unassigned" : flags.includes("written") ? "ok" : flags.includes("missing") || flags.includes("offtree") ? "warn" : "pending";
+    d.innerHTML = `<span class="dot ${dotCls}" title="${{ unassigned: "未分配", ok: "已写", warn: "有问题", pending: "待写" }[dotCls]}"></span><span>${esc(n.text)}</span>` + (!n.children.length && flags.includes("unassigned") ? `<span class="small muted" style="margin-left:auto">未分配</span>` : "");
+    d.onclick = () => { S.guideSel = key; renderGuideTree(); renderGuideDetail(); };
+    host.appendChild(d);
+    if (n.children.length && (hitQ || childHit)) renderGNodes(host, n.children, pre, q, sel, depth + 1, volName);
+  }
+  return any;
+}
+function renderGNodesNeedsChild(n, pre, q) {
+  if (!q && S.guideFilter === "all") return false;
+  return n.children.some(c => (pre + c.text).toLowerCase().includes(q) || renderGNodesNeedsChild(c, pre, q));
+}
+function renderGuideBanner() {
+  const host = $("#guide-banner"); if (!host) return;
+  host.innerHTML = "";
+  if (!(DATA.guide.rows || []).length) {
+    const b = document.createElement("div"); b.className = "banner info";
+    b.textContent = "写作指引尚未生成——目录确认后进入写作准备时自动生成并刷新本页。当前显示目录树预览：点任意章节可看它的交付形态与写法要求。";
+    host.appendChild(b);
+  }
+}
+function renderGuideDetail() {
+  const host = $("#guide-detail"); host.innerHTML = "";
+  const key = S.guideSel;
+  if (!key) { host.innerHTML = `<p class="muted small" style="margin-top:20px">从左侧选一个章节查看写作指引。</p>`; return; }
+  const row = rowByKey(key);
+  const flags = guideFlags(key);
+  const nodeInfo = guideNodeInfo(key);
+  const head = document.createElement("div");
+  head.innerHTML = `<h3>${esc(key)}</h3>`;
+  const stline = document.createElement("div"); stline.className = "small muted"; stline.style.marginBottom = "10px";
+  stline.innerHTML = flags.includes("written") ? `<span class="chip ok">已写</span>` : flags.includes("unassigned") ? `<span class="chip warn">未分配</span>` : `<span class="chip">待写</span>` + (flags.includes("missing") ? ` <span class="chip warn">缺素材</span>` : "") + (flags.includes("offtree") ? ` <span class="chip warn">不在目录</span>` : "");
+  head.appendChild(stline);
+  host.appendChild(head);
+  if (flags.includes("unassigned")) {
+    const em = document.createElement("div");
+    em.style.cssText = "border:1.5px dashed var(--line);border-radius:var(--r-md);padding:16px;color:var(--ink-2);font-size:13px";
+    em.innerHTML = `本节还没有指引行——目录里有这个章节，但写作指引没有给它分配行，AI 不会写它。要补行，直接在对话里说。<br><br>`;
+    host.appendChild(em); return;
+  }
+  const B = (title) => { const d = document.createElement("div"); d.className = "block"; d.innerHTML = `<div class="bt">${title}</div>`; host.appendChild(d); return d; };
+  /* 本节写什么（全空则整块不出现） */
+  const whatRows = [["概述", nodeInfo && nodeInfo.概述 || ""], ["为什么有这章", nodeInfo && nodeInfo.归位理由 || ""], ["交付形态", nodeInfo && nodeInfo["交付形态"] || "正文编写"]]
+    .filter(r => r[1] && r[1] !== "—");
+  if (whatRows.length) {
+    const what = B("本节写什么");
+    what.innerHTML += whatRows.map(r => `<div class="kvrow"><span class="k">${r[0]}</span>${esc(r[1])}</div>`).join("");
+  }
+  /* 怎么写 */
+  const how = B("怎么写");
+  /* "—" 是「非正文节点」的机器标记，不能把横杠直接甩给用户 */
+  {
+    const parts = ((row && row.mode) || "").split("+").filter(x => x && x !== "—");
+    const d = document.createElement("div"); d.className = "kvrow";
+    d.innerHTML = parts.length
+      ? parts.map(x => `<span class="chip brand" title="${esc(MODE_TIP[x] || "")}">${esc(x)}</span>`).join(" ")
+      : `<span class="chip">不写正文</span><span class="small muted" style="margin-left:8px">按招标原件填空或贴附件，不走 AI 撰写</span>`;
+    how.appendChild(d);
+  }
+  /* 依据 */
+  const basis = B("依据");
+  const curBasis = getGuideField(key, "basis") ?? (row && row.basis) ?? "";
+  const ids = curBasis.split(/[,，、\s]+/).filter(x => /^(MAND|TPL|REQ|SCORE)-\d+$/i.test(x));
+  if (!ids.length) {
+    const p = document.createElement("p"); p.className = "muted small";
+    p.textContent = "本节没有关联登记编号——按模式与招标格式件写作（模板填充/附件类，或补依据后重新生成指引）。";
+    basis.appendChild(p);
+  }
+  if (ids.length) {
+    const sum = document.createElement("div"); sum.style.marginTop = "8px";
+    const sc = ids.filter(i => i.startsWith("SCORE")), md = ids.filter(i => i.startsWith("MAND"));
+    sum.innerHTML = `<span class="stance">依据概览</span><span class="small muted">${sc.length ? `${sc.length} 条评分（${sc.map(i => (DATA.registry[i] || {}).score || "分值未详").join("、")}） · ` : ""}${md.length ? `${md.length} 条强制要求 · ` : ""}${ids.length - sc.length - md.length} 条其他</span>`;
+    basis.appendChild(sum);
+    for (const id of ids) {
+      const r = (DATA.registry || {})[id];
+      const d = document.createElement("div"); d.className = "basisrow";
+      const scoreTxt = id.startsWith("SCORE") && r && r.score ? `<span class="chip warn">${esc(r.score)}</span>` : "";
+      d.innerHTML = `<span class="badge ${esc(id.split("-")[0])} bid" style="cursor:pointer" title="${esc(zhId(id))}（${esc(id)}） · 点击看原文与出处">${esc(zhId(id))}</span>${scoreTxt}<div class="quote">${esc(r && r.text || "未找到此编号的登记原文")}</div><div class="src">${esc(r && r.source || "")}</div>`;
+      d.querySelector(".badge").onclick = () => openTrace(id);
+      basis.appendChild(d);
+    }
+  }
+  /* 素材 */
+  const mat = B("写法参考 · 素材块");
+  const curMat = getGuideField(key, "material") ?? (row && row.material) ?? "—";
+  if (curMat && curMat !== "—") {
+    for (const tok of curMat.split("，")) {
+      const d = document.createElement("div"); d.className = "basisrow";
+      d.innerHTML = `<span class="chip brand">${esc(tok.trim())}</span>`;
+      mat.appendChild(d);
+    }
+  } else mat.remove();
+  /* 图示 */
+  const fig = B("图示");
+  const curFig = getGuideField(key, "figure") ?? (row && row.figure) ?? "—";
+  if (curFig && curFig !== "—") fig.innerHTML += curFig.split("、").map(t => { const [a, b] = t.split(":"); return `<span class="chip"><b style="color:var(--brand)">${esc(a)}</b>${b ? ":" + esc(b) : ""}</span>`; }).join(" ");
+  else fig.remove();
+  /* 缺口/备注 三组 */
+  const note = B("公司资料 / 缺口");
+  const curNote = getGuideField(key, "note") ?? (row && row.note) ?? "—";
+  {
+    const groups = splitNote(curNote);
+    if (!groups.missing.length && !groups.confirm.length && !groups.found.length && !groups.other.length) { note.remove(); }
+    else {
+      const gwrap2 = document.createElement("div"); gwrap2.className = "notegroups";
+      const mkG = (cls, title, items) => {
+        if (!items.length) return;
+        const g = document.createElement("details"); g.className = "ng " + cls;
+        g.innerHTML = `<summary>${esc(title)}（${items.length}）</summary>` + items.map(x => `<div class="small">${esc(x)}</div>`).join("");
+        gwrap2.appendChild(g);
+      };
+      mkG("warn", "需要你提供", groups.missing);
+      mkG("warn", "需要你确认", groups.confirm);
+      mkG("info", "已从你的资料中找到", groups.found);
+      mkG("", "AI 执行说明", groups.other);
+      note.appendChild(gwrap2);
+    }
+  }
+  const hint = document.createElement("p"); hint.className = "small muted"; hint.style.marginTop = "12px";
+  hint.textContent = "要调整本节写法（怎么写 / 依据 / 素材 / 图示），直接在对话里说。";
+  host.appendChild(hint);
+}
+function splitNote(note) {
+  const out = { missing: [], confirm: [], found: [], other: [] };
+  for (const seg of (note || "").split(/[；;]\s*/)) {
+    const s = seg.trim(); if (!s || s === "—") continue;
+    if (/^【缺/.test(s)) out.missing.push(s);
+    else if (/⚠|待澄清|CLAR-/.test(s)) out.confirm.push(s);
+    else if (/^【资料】|^【知识库】/.test(s)) out.found.push(s);
+    else out.other.push(s);
+  }
+  return out;
+}
+function guideNodeInfo(key) {
+  for (const v of DATA.volumes) {
+    const pre = DATA.volumes.length > 1 ? v.name + "/" : "";
+    let found = null;
+    (function w(ns) { for (const n of ns) { if (pre + n.text === key) found = n.desc; w(n.children); } })(S.vol[v.name].nodes);
+    if (found) return found;
+  }
+  return null;
+}
+function getGuideField(key, field) {
+  const d = S.guideDirty[key];
+  return d ? d[field] : undefined;
+}
+$("#guide-search").oninput = e => { S.guideSearch = e.target.value; renderGuideTree(); };
+
+/* ================= 承诺清单 ================= */
+function promiseFilled(p) {
+  const v = (S.promiseDirty[p.item] && S.promiseDirty[p.item].value) ?? p.value ?? "";
+  return v && !/待补|待定|待确认/.test(v);
+}
+function renderPromises() {
+  const host = $("#promises"); host.innerHTML = "";
+  if (!(DATA.promise.rows || []).length) {
+    host.innerHTML = `<div class="banner info">承诺清单在写作准备阶段生成——届时这里逐项列出需要你确认的数字：工期、项目组人员、报价口径、服务承诺等。值直接在对话里给，助手填入后本页刷新可见；你确认的值会写进标书正文，并由机器逐条对账；没确认的值不会写进正文，只在正文里留待办批注。</div>`;
+    return;
+  }
+  for (const p of DATA.promise.rows) {
+    const val = (S.promiseDirty[p.item] && S.promiseDirty[p.item].value) ?? p.value ?? "";
+    const note = (S.promiseDirty[p.item] && S.promiseDirty[p.item].note) ?? p.note ?? "";
+    const card = document.createElement("div"); card.className = "promise " + (promiseFilled(p) ? "filled" : "pending");
+    const head = document.createElement("div"); head.className = "head";
+    head.innerHTML = `<span class="item">${esc(p.item)}</span><span class="st">${promiseFilled(p) ? "✓ 已确认" : "待你确认"}</span>`;
+    card.appendChild(head);
+    const body = document.createElement("div"); body.className = "body";
+    const c1 = document.createElement("div"); c1.className = "col";
+    c1.innerHTML = `<div class="ct">说明 / 依据</div><div class="small">${esc(note || "—")}</div>`;
+    body.appendChild(c1);
+    const c2 = document.createElement("div"); c2.className = "col";
+    c2.innerHTML = `<div class="ct">你的决定</div>`;
+    {
+      const d = document.createElement("div"); d.style.cssText = "font-size:14px;font-weight:600;color:" + (promiseFilled(p) ? "var(--ink)" : "var(--warn)");
+      d.textContent = val || "待补"; c2.appendChild(d);
+      if (!promiseFilled(p)) { const h = document.createElement("div"); h.className = "small muted"; h.style.marginTop = "4px"; h.textContent = "在对话里告诉我这一项的值"; c2.appendChild(h); }
+    }
+    body.appendChild(c2); card.appendChild(body); host.appendChild(card);
+  }
+}
+/* ================= 门 / 总览 ================= */
+function reportHref() { return API ? API + "report.html" : "招标文件分析报告.html"; }
+function renderReportEntry() {
+  $("#report-link").href = reportHref();
+  const parts = [];
+  if (DATA.disq_count != null) parts.push(`废标 ${DATA.disq_count} 条`);
+  if ((DATA.scores || []).length) parts.push(`评分 ${DATA.scores.length} 项`);
+  if ((DATA.clar.items || []).length) parts.push(`待澄清 ${DATA.clar.items.length} 项`);
+  $("#report-stats").textContent = parts.length ? parts.join(" · ") : "分析表尚未生成——要点提取完成后由助手刷新报告。";
+}
+function progressHref() { return API ? API + "progress.html" : "写作进度.html"; }
+function renderProgressEntry() {
+  $("#progress-link").href = progressHref();
+  let total = 0, written = 0;
+  const pre = DATA.volumes.length > 1;
+  for (const [vn, vv] of Object.entries(S.vol)) (function w(ns) {
+    for (const n of ns) {
+      if (n.children.length) { w(n.children); continue; }
+      if (["封面", "目录"].includes(n.text)) continue;
+      total++;
+      const key = pre ? vn + "/" + n.text : n.text;
+      if (DATA.written_keys.includes(key) || DATA.written_keys.includes(n.text)) written++;
+    }
+  })(vv.nodes);
+  const pend = (DATA.promise.rows || []).filter(p => /待补|待确认|待定/.test(p.value || "") || !(p.value || "").trim() || p.value === "—").length;
+  let stats;
+  if (!total) stats = "目录定稿后这里出现写作进度。";
+  else { stats = `已写 ${written}/${total} 节 · 待确认承诺 ${pend} 项 · 批注清单在面板里`; if (written === total) stats += "——全部章节已开写"; }
+  $("#progress-stats").textContent = stats;
+}
+function pendingPromises() { return (DATA.promise.rows || []).filter(p => !promiseFilled(p)); }
+function scoreCoverNames(id) {
+  const names = [];
+  for (const v of Object.values(S.vol)) (function w(ns) { for (const n of ns) { if (nodeBadges(n).includes(id) && !names.includes(n.text)) names.push(n.text); w(n.children); } })(v.nodes);
+  return names;
+}
+function renderTodos() {
+  const host = $("#todos"); host.innerHTML = "";
+  const todo = (label, go, btn) => {
+    const d = document.createElement("div"); d.className = "kvrow";
+    d.style.cssText = "display:flex;align-items:center;gap:8px";
+    d.innerHTML = `<span class="chip warn" style="flex:none">待处理</span><span style="flex:1">${esc(label)}</span>`;
+    const b = document.createElement("button"); b.className = "btn sm primary"; b.style.flex = "none";
+    b.textContent = btn; b.onclick = go;
+    d.appendChild(b); host.appendChild(d);
+  };
+  const pr = pendingPromises();
+  const uncov = (DATA.scores || []).filter(s => !scoreCoverNames(s.id).length);
+  const gRows = DATA.guide.rows || [];
+  const unassigned = gRows.length ? (function () { const pre = DATA.volumes.length > 1; let n = 0; for (const [vn, vv] of Object.entries(S.vol)) (function w(ns) { for (const nn of ns) { const key = pre ? vn + "/" + nn.text : nn.text; if (!nn.children.length && !["封面", "目录"].includes(nn.text) && !rowByKey(key) && !DATA.written_keys.includes(key)) n++; w(nn.children); } })(vv.nodes); return n; })() : 0;
+  let any = false;
+  if (pr.length) { any = true; todo(`${pr.length} 项承诺待你确认（工期、人员、报价口径等，确认后写进正文）`, () => switchTab("promise"), "去确认"); }
+  const chk = document.getElementById("score-check");
+  if (uncov.length) {
+    any = true;
+    chk.hidden = false;
+    const body = document.getElementById("score-check-body"); body.innerHTML = "";
+    for (const s of uncov) {
+      const r = (DATA.registry || {})[s.id] || {};
+      const line = document.createElement("div"); line.className = "kvrow small";
+      line.innerHTML = `<span class="badge SCORE" style="cursor:pointer" title="${esc(zhId(s.id))}（${esc(s.id)}） · 点击看招标原文">${esc(zhId(s.id))}</span><b class="num" style="min-width:44px">${esc(String(s.score))}${/^\d+$/.test(String(s.score)) ? "分" : ""}</b>${esc(s.item)} <span class="mono muted">${esc(r.source || "")}</span>`;
+      line.querySelector(".badge").onclick = () => openTrace(s.id);
+      body.appendChild(line);
+    }
+    todo(`${uncov.length} 个评分项尚未安排响应章节（漏排可能丢分）`, () => { chk.hidden = false; chk.scrollIntoView({ behavior: "smooth", block: "start" }); }, "去查看");
+  } else chk.hidden = true;
+  if (unassigned) { any = true; todo(`${unassigned} 个章节还没定写法（写作指引）`, () => switchTab("guide"), "去看"); }
+  if (!any) host.innerHTML = `<p class="muted small">当前没有待确认事项。</p>`;
+}
+/* ================= 保存 / 导出 / 草稿 / 心跳 ================= */
+function buildPatch() {
+  const d = dirtyState();
+  const patch = { base: cp(DATA.base), tree: [], guide: [], promises: [] };
+  for (const v of Object.keys(S.vol)) if (S.log[v].length > S.savedLogLen[v]) patch.tree.push({ vol: v, ops: S.log[v].slice(S.savedLogLen[v]) });
+  const fullRows = Object.fromEntries(DATA.guide.rows.map(r => [r.key, r]));
+  for (const [key, fields] of Object.entries(S.guideDirty)) patch.guide.push({ key, ...fields });
+  for (const key of Object.keys(S.guideRemoved)) patch.guide.push({ key, op: "remove" });
+  for (const [item, f] of Object.entries(S.promiseDirty)) patch.promises.push({ item, ...f });
+  return patch;
+}
+function patchHasBig(patch) { return patch.tree.length || patch.guide.length || patch.promises.length; }
+let saving = false;
+function saveAll(after) {
+  const patch = buildPatch();
+  if (!patchHasBig(patch)) { if (after) after(); refreshSaveStates(); return; }
+  if (S.tab === "tree" && structCount() > 0 && !S.structConfirmed) {
+    const n = structCount();
+    if (confirm(`检测到 ${n} 处结构性修改（新增/删除/移动节点）——保存后，后续 AI 将以新目录为准继续工作（生成正文等）。确定保存？`)) {
+      S.structConfirmed = true; renderStructBar(); saveAll(after); return;
+    }
+    renderStructBar(); return;
+  }
+  if (!S.online) { exportPatch(); if (after) after(); return; }
+  if (saving) return; saving = true;
+  const els = [$("#savestate"), $("#tree-savestate"), $("#guide-savestate"), $("#promise-savestate")];
+  els.forEach(e => e && setSaveState(e, "saving"));
+  fetch(API + "apply", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) })
+    .then(r => r.json()).then(j => {
+      saving = false;
+      if (j.ok) {
+        for (const v of Object.keys(S.vol)) S.savedLogLen[v] = S.log[v].length;
+        S.guideDirty = {}; S.guideRemoved = {}; S.promiseDirty = {};
+        S.undo = []; S.redo = [];  // 保存=撤销边界：防 Cmd+Z 撤回已保存改动造成页面与磁盘静默分叉
+        if (j.base) for (const k of Object.keys(j.base)) if (j.base[k]) DATA.base[k] = j.base[k];
+        S.fp = j.fp || S.fp; S.stale = false; S.justSaved = true;   // 新基线+宽限：reload 前心跳不把自己的保存报成外部更新
+        setTimeout(() => { S.justSaved = false; }, 3000);
+        const rep = j.report || j;  // apply_patch 回包是扁平结构（无 report 键）
+        if (rep.guide_key_migrated) for (const mv of rep.guide_key_migrated) {
+          const [a, b] = mv.split(" → ");
+          const row = DATA.guide.rows.find(r => r.key === a);
+          if (row) row.key = b;
+        }
+        S.lastSaved = new Date().toTimeString().slice(0, 5);
+        els.forEach(e => e && setSaveState(e, "saved", S.lastSaved));
+        showReport(rep);
+        draftClear();
+        if (after) after(); else setTimeout(() => location.reload(), 1200);
+      } else {
+        els.forEach(e => e && setSaveState(e, "error"));
+        if (j.stage === "base") showConflict(j.errors); else toast((j.errors || ["应用失败"]).join("；"), 1);
+      }
+    }).catch(() => { saving = false; els.forEach(e => e && setSaveState(e, "error")); noteFail(); });
+}
+function showReport(rep) {
+  const mask = document.createElement("div"); mask.className = "mask";
+  const m = document.createElement("div"); m.className = "modal report";
+  m.innerHTML = `<h4>已保存 ${esc((rep.written || []).length)} 个文件</h4>`;
+  const addSec = (title, items) => { if (!items || !items.length) return; const d = document.createElement("div"); d.innerHTML = `<div class="sec">${esc(title)}</div><ul>${items.map(x => `<li>${esc(typeof x === "string" ? x : JSON.stringify(x))}</li>`).join("")}</ul>`; m.appendChild(d); };
+  addSec("新增节点", rep.added); addSec("删除节点", rep.removed); addSec("改名", rep.renames);
+  addSec("指引更新", rep["写作指引_updated"]); addSec("指引新增", rep["写作指引_added"]);
+  addSec("承诺更新", rep["承诺清单_updated"]);
+  addSec("下游注意", rep.flags);
+  const b = document.createElement("button"); b.className = "btn primary"; b.style.marginTop = "12px"; b.textContent = "好的，刷新页面";
+  b.onclick = () => location.reload();
+  m.appendChild(b); mask.appendChild(m); $("#modal-slot").appendChild(mask);
+}
+function showConflict(errors) {
+  const host = $("#tree-banner"); host.innerHTML = "";
+  const b = document.createElement("div"); b.className = "banner danger";
+  b.innerHTML = `${esc(errors.join("；"))}<span class="spacer"></span>`;
+  const b1 = document.createElement("button"); b1.className = "btn sm"; b1.textContent = "拉取最新内容（刷新页面）";
+  b1.onclick = () => location.reload();
+  const b2 = document.createElement("button"); b2.className = "btn sm"; b2.textContent = "导出我的版本";
+  b2.onclick = exportPatch;
+  b.appendChild(b1); b.appendChild(b2); host.appendChild(b);
+  switchTab("tree");
+}
+function goOffline() {
+  if (!S.online) return;
+  S.online = false; S.failCount = 0;
+  const c = $("#conn"); c.textContent = "离线模式"; c.classList.add("off");
+  const host = $("#ov-banner"); host.innerHTML = "";
+  const b = document.createElement("div"); b.className = "banner danger";
+  b.textContent = "评审页面服务已断开——已切换离线模式，修改保留本页；可导出改动文件发回给助手，或让助手重启服务后刷新页面。";
+  host.appendChild(b);
+  toast("评审页面服务已断开，已切换离线模式", 1);
+}
+function exportPatch() {
+  const patch = buildPatch();
+  if (!patchHasBig(patch)) return toast("没有待保存的修改", 1);
+  const txt = JSON.stringify(patch, null, 2);
+  const blob = new Blob([txt], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = "改动文件.json"; a.click();
+  if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast("改动文件已下载并复制到剪贴板——把它发给助手即可应用"), () => toast("改动文件已下载——发给助手即可应用"));
+  else toast("改动文件已下载——发给助手即可应用");
+}
+/* 草稿 */
+let draftTimer = null;
+function draftSoon() { if (!S.online) return; clearTimeout(draftTimer); draftTimer = setTimeout(draftSave, 1500); }
+function draftState() {
+  const logs = {};
+  for (const v of Object.keys(S.log)) {
+    const pending = S.log[v].slice(S.savedLogLen[v]);
+    if (pending.length) logs[v] = pending;
+  }
+  return { logs, guideDirty: S.guideDirty, guideRemoved: S.guideRemoved, promiseDirty: S.promiseDirty };
+}
+function draftSave() {
+  if (!S.online) return;
+  const d = dirtyState(); if (!d.any) return;
+  fetch(API + "draft", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(draftState()) }).catch(() => {});
+}
+function draftClear() { if (S.online) fetch(API + "draft", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => {}); }
+function draftRestore() {
+  const dr = DATA.draft;
+  if (!dr) return;
+  const host = $("#ov-banner"); const b = document.createElement("div"); b.className = "banner info";
+  b.innerHTML = `检测到未应用的草稿（${esc(dr.at || "")}）——上次编辑没保存。`;
+  const b1 = document.createElement("button"); b1.className = "btn sm primary"; b1.style.marginRight = "8px"; b1.textContent = "恢复草稿";
+  b1.onclick = () => {
+    for (const [v, ops] of Object.entries(dr.logs || {})) {
+      if (!S.vol[v]) continue;
+      for (const op of ops) try { replayOp(v, op); } catch (e) { /* 跳过失效 op */ }
+      S.log[v] = ops.slice();
+    }
+    b.remove(); renderVolumes(); refreshNumbering(); renderGuideTree(); renderGuidePills(); renderPromises(); renderTodos(); refreshSaveStates();
+    toast("草稿已恢复（未保存，继续编辑后点保存）");
+  };
+  const b2 = document.createElement("button"); b2.className = "btn sm"; b2.textContent = "丢弃";
+  b2.onclick = () => { b.remove(); draftClear(); };
+  b.appendChild(b1); b.appendChild(b2); host.appendChild(b);
+}
+function replayOp(volName, op) {
+  const roots = S.vol[volName].nodes;
+  const at = p => { let list = roots, n = null; for (const i of p) { n = list[i]; list = n.children; } return n; };
+  if (op.op === "rename") at(op.path).text = op.text;
+  else if (op.op === "add") (op.parent && op.parent.length ? at(op.parent).children : roots).splice(op.index, 0, { uid: uidc(), text: op.text, src: [], desc: null, children: [] });
+  else if (op.op === "remove") (op.path.length === 1 ? roots : at(op.path.slice(0, -1)).children).splice(op.path[op.path.length - 1], 1);
+  else if (op.op === "move") {
+    const n = at(op.path);
+    (op.path.length === 1 ? roots : at(op.path.slice(0, -1)).children).splice(op.path[op.path.length - 1], 1);
+    (op.to_parent && op.to_parent.length ? at(op.to_parent).children : roots).splice(op.index, 0, n);
+  }
+}
+/* 心跳：探活 + 产物指纹比对。离线恢复仍自动重载（既有行为）；在线时只把
+   指纹变化转成连接条提示（renderConn），不重渲染、不抢用户操作。 */
+function beat() {
+  if (!ONLINE) { const c = $("#conn"); c.textContent = "离线模式（静态页面）"; c.classList.add("off"); return null; }
+  const t = setInterval(() => {
+    fetch(API + "healthz").then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
+      noteOk();
+      if (!S.online) { location.reload(); return; }
+      if (S.fp && j.fp && j.fp !== S.fp && !S.justSaved) S.stale = true;
+      renderConn();
+    }).catch(() => noteFail());
+  }, 5000);
+  return t;
+}
+
+/* ================= 启动 ================= */
+function boot() {
+  $("#proj").textContent = DATA.project["项目名称"] || "";
+  const dts = $("#datats");
+  if (dts && DATA.generated_at) { dts.textContent = "数据取自 " + DATA.generated_at; dts.hidden = false; }
+  if (!ONLINE) { const c = $("#conn"); c.textContent = "离线模式（静态页面）"; c.classList.add("off"); }
+  else {
+    fetch(API + "healthz").then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
+      noteOk(); if (!S.fp && j.fp) S.fp = j.fp;   // 首探补基线（静态渲染路径无 DATA.fp）
+      renderConn();
+    }).catch(() => noteFail());
+  }
+  renderTabs(); renderTodos(); renderReportEntry(); renderProgressEntry();
+  renderVolumes(); refreshNumbering();
+  renderGuideTree(); renderGuidePills(); renderGuideDetail(); renderGuideBanner();
+  renderPromises();
+  tabCount(); refreshSaveStates();
+  const h = new URLSearchParams(location.hash.slice(1)).get("tab");
+  if (h && ["overview", "tree", "guide", "promise"].includes(h)) switchTab(h);
+  if (DATA.draft) draftRestore();
+  beat();
+  document.addEventListener("keydown", e => {
+    if (e.key === "s" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); saveAll(); }
+  });
+}
+boot();
+</script>
+</body>
+</html>
