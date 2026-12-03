@@ -1,0 +1,1535 @@
+[
+ {
+  "标题": "1.1 專案名稱",
+  "level": 3,
+  "start_line": 144,
+  "end_line": 146,
+  "children": []
+ },
+ {
+  "标题": "1.2 背景說明",
+  "level": 3,
+  "start_line": 147,
+  "end_line": 147,
+  "children": []
+ },
+ {
+  "标题": "（一）近年生成式人工智慧（Generative AI）及大型語言模型（Large",
+  "level": 3,
+  "start_line": 148,
+  "end_line": 176,
+  "children": []
+ },
+ {
+  "标题": "（四）偵查文書所涉資料包含犯罪事實、被告及關係人個人資料、證人資",
+  "level": 3,
+  "start_line": 177,
+  "end_line": 212,
+  "children": []
+ },
+ {
+  "标题": "（三）建置符合偵查不公開、個人資料保護及資通安全等相關要求之安全、",
+  "level": 3,
+  "start_line": 213,
+  "end_line": 232,
+  "children": []
+ },
+ {
+  "标题": "（一）偵查文書 AI 輔助生成：建置符合檢察偵查實務需求之 AI 輔助文書",
+  "level": 3,
+  "start_line": 233,
+  "end_line": 246,
+  "children": []
+ },
+ {
+  "标题": "（三）文件及資料處理功能：支援 PDF、影像及其他常見電子文件之",
+  "level": 3,
+  "start_line": 247,
+  "end_line": 262,
+  "children": []
+ },
+ {
+  "标题": "（六）教育訓練、技術文件及專案管理：提供本案系統操作及 AI 應用之",
+  "level": 3,
+  "start_line": 263,
+  "end_line": 266,
+  "children": []
+ },
+ {
+  "标题": "（七）保固及更新服務：於保固期間提供本系統、AI 應用服務及廠商所",
+  "level": 3,
+  "start_line": 267,
+  "end_line": 283,
+  "children": []
+ },
+ {
+  "标题": "（四）專案系統功能新增擴充之專案工作計畫書",
+  "level": 3,
+  "start_line": 284,
+  "end_line": 311,
+  "children": []
+ },
+ {
+  "标题": "（五）專案組織及人力分派",
+  "level": 3,
+  "start_line": 312,
+  "end_line": 337,
+  "children": []
+ },
+ {
+  "标题": "（一）本專案廠商完成建議書徵求說明書「3.5.1 專案期程」中系統建置",
+  "level": 3,
+  "start_line": 338,
+  "end_line": 340,
+  "children": []
+ },
+ {
+  "标题": "（二）本專案廠商完成建議書徵求說明書「3.5.1 專案期程」中系統建置",
+  "level": 3,
+  "start_line": 341,
+  "end_line": 378,
+  "children": []
+ },
+ {
+  "标题": "（四）本案涉及偵查資料、個人資料或其他敏感資訊之資料庫、檔案儲存、",
+  "level": 3,
+  "start_line": 379,
+  "end_line": 391,
+  "children": []
+ },
+ {
+  "标题": "（一）AI 應用環境及部署需求：本案應建置於符合本署資通安全及資料",
+  "level": 3,
+  "start_line": 392,
+  "end_line": 408,
+  "children": []
+ },
+ {
+  "标题": "（三）文件及資料處理功能：本系統應支援 PDF、影像及其他常見電子文",
+  "level": 3,
+  "start_line": 409,
+  "end_line": 413,
+  "children": []
+ },
+ {
+  "标题": "（四）系統整合及客製化需求：本案應依本署實際業務流程及既有資訊環",
+  "level": 3,
+  "start_line": 414,
+  "end_line": 471,
+  "children": []
+ },
+ {
+  "标题": "（五）現有 AI 應用與偵查業務流程尚缺乏整合性工具：目前一般 AI 工具",
+  "level": 3,
+  "start_line": 472,
+  "end_line": 509,
+  "children": []
+ },
+ {
+  "标题": "1 偵查書類 AI 輔助產",
+  "level": 2,
+  "start_line": 510,
+  "end_line": 525,
+  "children": []
+ },
+ {
+  "标题": "2 筆錄例稿 AI 輔助生",
+  "level": 2,
+  "start_line": 526,
+  "end_line": 560,
+  "children": []
+ },
+ {
+  "标题": "5 電話諮詢服務 本署及所屬機關使用人員得於服務時間內以電話向",
+  "level": 2,
+  "start_line": 561,
+  "end_line": 565,
+  "children": []
+ },
+ {
+  "标题": "7 專案資訊服務人員需",
+  "level": 2,
+  "start_line": 566,
+  "end_line": 940,
+  "children": [
+   {
+    "标题": "（一） 偵查書類 AI 輔助生成詳細需求（聲押）",
+    "level": 3,
+    "start_line": 599,
+    "end_line": 645,
+    "children": []
+   },
+   {
+    "标题": "（二） 限制因素",
+    "level": 3,
+    "start_line": 646,
+    "end_line": 674,
+    "children": []
+   },
+   {
+    "标题": "（三） 介面需求",
+    "level": 3,
+    "start_line": 675,
+    "end_line": 681,
+    "children": []
+   },
+   {
+    "标题": "（四） 非功能性需求",
+    "level": 3,
+    "start_line": 682,
+    "end_line": 690,
+    "children": []
+   },
+   {
+    "标题": "（一） 文件製作",
+    "level": 3,
+    "start_line": 691,
+    "end_line": 693,
+    "children": []
+   },
+   {
+    "标题": "（二） 開發工具與程式語言",
+    "level": 3,
+    "start_line": 694,
+    "end_line": 701,
+    "children": []
+   },
+   {
+    "标题": "（三） 共通需求",
+    "level": 3,
+    "start_line": 702,
+    "end_line": 742,
+    "children": []
+   },
+   {
+    "标题": "(一)廠商應依循「個人資料保護法」、「資通安全管理法」及其施行細則、",
+    "level": 3,
+    "start_line": 743,
+    "end_line": 750,
+    "children": []
+   },
+   {
+    "标题": "(三)資料傳輸安全：處理機敏性資料時應規劃完整之資料傳輸安全機制",
+    "level": 3,
+    "start_line": 751,
+    "end_line": 757,
+    "children": []
+   },
+   {
+    "标题": "(五)系統存取管控：對重要資料之新增、刪除、更新、查詢應留存稽核紀",
+    "level": 3,
+    "start_line": 758,
+    "end_line": 759,
+    "children": []
+   },
+   {
+    "标题": "(六)帳號及身分驗證管控：",
+    "level": 3,
+    "start_line": 760,
+    "end_line": 775,
+    "children": []
+   },
+   {
+    "标题": "(七)安全漏洞及弱點修補：",
+    "level": 3,
+    "start_line": 776,
+    "end_line": 787,
+    "children": []
+   },
+   {
+    "标题": "(八)資訊安全稽核：應用系統應對登入失敗、資料異動、管理者作為等事",
+    "level": 3,
+    "start_line": 788,
+    "end_line": 833,
+    "children": []
+   },
+   {
+    "标题": "(一)效能需求",
+    "level": 3,
+    "start_line": 834,
+    "end_line": 849,
+    "children": []
+   },
+   {
+    "标题": "(二)運算環境能力需求",
+    "level": 3,
+    "start_line": 850,
+    "end_line": 874,
+    "children": []
+   },
+   {
+    "标题": "(三)提供期間與交付",
+    "level": 3,
+    "start_line": 875,
+    "end_line": 885,
+    "children": []
+   },
+   {
+    "标题": "(四)建置方式、資源隔離與資料保護",
+    "level": 3,
+    "start_line": 886,
+    "end_line": 913,
+    "children": []
+   },
+   {
+    "标题": "(五)模型部署與 API 服務化",
+    "level": 3,
+    "start_line": 914,
+    "end_line": 940,
+    "children": []
+   }
+  ]
+ },
+ {
+  "标题": "1 專案工作計畫書、服務團隊成",
+  "level": 2,
+  "start_line": 941,
+  "end_line": 949,
+  "children": []
+ },
+ {
+  "标题": "2 需求訪談及系統需求規格書 決標日次日 60 日曆天內",
+  "level": 2,
+  "start_line": 950,
+  "end_line": 971,
+  "children": []
+ },
+ {
+  "标题": "3 月工作報告 契約生效後次月起每月 10",
+  "level": 2,
+  "start_line": 972,
+  "end_line": 993,
+  "children": []
+ },
+ {
+  "标题": "5 測試計畫書 決標日次日起 90 日曆天",
+  "level": 2,
+  "start_line": 994,
+  "end_line": 1006,
+  "children": []
+ },
+ {
+  "标题": "6 完成安裝、佈署、設定、所有",
+  "level": 2,
+  "start_line": 1007,
+  "end_line": 1039,
+  "children": []
+ },
+ {
+  "标题": "7 系統測試報告書 決標日次日起 150 日曆天",
+  "level": 2,
+  "start_line": 1040,
+  "end_line": 1068,
+  "children": []
+ },
+ {
+  "标题": "8 系統優化及功能調整 決標日次日起 150 日曆天",
+  "level": 2,
+  "start_line": 1069,
+  "end_line": 1070,
+  "children": []
+ },
+ {
+  "标题": "9 系統原始程式碼及目的碼暨安",
+  "level": 2,
+  "start_line": 1071,
+  "end_line": 1081,
+  "children": []
+ },
+ {
+  "标题": "10 配合本署硬體建置期程及實際",
+  "level": 2,
+  "start_line": 1082,
+  "end_line": 1087,
+  "children": []
+ },
+ {
+  "标题": "11 教育訓練、教育訓練教材、參",
+  "level": 2,
+  "start_line": 1088,
+  "end_line": 1098,
+  "children": []
+ },
+ {
+  "标题": "12 保固及技術支援 驗收後起算至保固期滿 依契約所定提供系統",
+  "level": 2,
+  "start_line": 1099,
+  "end_line": 1394,
+  "children": [
+   {
+    "标题": "(一)廠商須於建議書中說明專案管理計畫、專案組織及人力分派、問題管",
+    "level": 3,
+    "start_line": 1103,
+    "end_line": 1202,
+    "children": []
+   },
+   {
+    "标题": "(六)本署對保固標的之系統軟、硬體有病毒碼更新、安全漏洞檢測、修補",
+    "level": 3,
+    "start_line": 1203,
+    "end_line": 1234,
+    "children": []
+   },
+   {
+    "标题": "(一)系統可用率",
+    "level": 3,
+    "start_line": 1235,
+    "end_line": 1245,
+    "children": []
+   },
+   {
+    "标题": "(二)效能規範（評估項目、條件及要求標準）",
+    "level": 3,
+    "start_line": 1246,
+    "end_line": 1341,
+    "children": []
+   },
+   {
+    "标题": "(三)AI 應用功能及品質驗證：",
+    "level": 3,
+    "start_line": 1342,
+    "end_line": 1363,
+    "children": []
+   },
+   {
+    "标题": "(四)作業回復：",
+    "level": 3,
+    "start_line": 1364,
+    "end_line": 1367,
+    "children": []
+   },
+   {
+    "标题": "(五)期滿移轉：",
+    "level": 3,
+    "start_line": 1368,
+    "end_line": 1394,
+    "children": []
+   }
+  ]
+ },
+ {
+  "标题": "一、專案管控能",
+  "level": 2,
+  "start_line": 1395,
+  "end_line": 1410,
+  "children": []
+ },
+ {
+  "标题": "二、系統保固能",
+  "level": 2,
+  "start_line": 1411,
+  "end_line": 1432,
+  "children": []
+ },
+ {
+  "标题": "三、系統故障排",
+  "level": 2,
+  "start_line": 1433,
+  "end_line": 1459,
+  "children": []
+ },
+ {
+  "标题": "四、人員履約品",
+  "level": 2,
+  "start_line": 1460,
+  "end_line": 1525,
+  "children": []
+ },
+ {
+  "标题": "五、文件品質",
+  "level": 2,
+  "start_line": 1526,
+  "end_line": 1552,
+  "children": []
+ },
+ {
+  "标题": "六、資通安全作",
+  "level": 2,
+  "start_line": 1553,
+  "end_line": 1651,
+  "children": []
+ },
+ {
+  "标题": "七、資安事件作",
+  "level": 2,
+  "start_line": 1652,
+  "end_line": 1687,
+  "children": []
+ },
+ {
+  "标题": "八、進行作業系",
+  "level": 2,
+  "start_line": 1688,
+  "end_line": 1702,
+  "children": []
+ },
+ {
+  "标题": "九、人員更換",
+  "level": 2,
+  "start_line": 1703,
+  "end_line": 1734,
+  "children": []
+ },
+ {
+  "标题": "十、軟體品質",
+  "level": 2,
+  "start_line": 1735,
+  "end_line": 1902,
+  "children": [
+   {
+    "标题": "（七）因本專案所提供軟、硬體設備之安全漏洞或設計瑕疵、廠商參與本",
+    "level": 3,
+    "start_line": 1783,
+    "end_line": 1792,
+    "children": [
+     {
+      "标题": "3.6.1 文件製作格式",
+      "level": 4,
+      "start_line": 1792,
+      "end_line": 1792,
+      "children": []
+     }
+    ]
+   },
+   {
+    "标题": "（一）書面文件",
+    "level": 3,
+    "start_line": 1793,
+    "end_line": 1800,
+    "children": []
+   },
+   {
+    "标题": "（二）文件電子媒體檔",
+    "level": 3,
+    "start_line": 1801,
+    "end_line": 1835,
+    "children": [
+     {
+      "标题": "3.7.1 廠商人員工作內容",
+      "level": 4,
+      "start_line": 1822,
+      "end_line": 1828,
+      "children": []
+     },
+     {
+      "标题": "3.7.2 保固期間管理需求",
+      "level": 4,
+      "start_line": 1829,
+      "end_line": 1835,
+      "children": []
+     }
+    ]
+   },
+   {
+    "标题": "(三)廠商人員之薪資及依法應負擔之勞工保險、就業保險、全民健康保險",
+    "level": 3,
+    "start_line": 1836,
+    "end_line": 1875,
+    "children": []
+   },
+   {
+    "标题": "(七)廠商如有隱瞞事實或使用未經合法授權之軟體或識別標誌、圖檔、背",
+    "level": 3,
+    "start_line": 1876,
+    "end_line": 1879,
+    "children": []
+   },
+   {
+    "标题": "(八)本署由參與教育訓練及經廠商提供所獲得之經驗、文件（即教育訓練",
+    "level": 3,
+    "start_line": 1880,
+    "end_line": 1902,
+    "children": []
+   }
+  ]
+ },
+ {
+  "标题": "第一章 概述",
+  "level": 1,
+  "start_line": 1903,
+  "end_line": 1905,
+  "children": [
+   {
+    "标题": "1.1 緣起",
+    "level": 3,
+    "start_line": 1904,
+    "end_line": 1904,
+    "children": []
+   },
+   {
+    "标题": "1.2 目的",
+    "level": 3,
+    "start_line": 1905,
+    "end_line": 1905,
+    "children": []
+   }
+  ]
+ },
+ {
+  "标题": "第二章 專案說明",
+  "level": 1,
+  "start_line": 1906,
+  "end_line": 1911,
+  "children": [
+   {
+    "标题": "2.1 專案名稱",
+    "level": 3,
+    "start_line": 1907,
+    "end_line": 1907,
+    "children": []
+   },
+   {
+    "标题": "2.2 專案目標",
+    "level": 3,
+    "start_line": 1908,
+    "end_line": 1908,
+    "children": []
+   },
+   {
+    "标题": "2.3 專案範圍",
+    "level": 3,
+    "start_line": 1909,
+    "end_line": 1909,
+    "children": []
+   },
+   {
+    "标题": "2.4 專案時程",
+    "level": 3,
+    "start_line": 1910,
+    "end_line": 1910,
+    "children": []
+   },
+   {
+    "标题": "2.5 專案費用",
+    "level": 3,
+    "start_line": 1911,
+    "end_line": 1911,
+    "children": []
+   }
+  ]
+ },
+ {
+  "标题": "第三章 技術建議",
+  "level": 1,
+  "start_line": 1912,
+  "end_line": 1940,
+  "children": [
+   {
+    "标题": "3.1 系統需求及解決方法概述",
+    "level": 3,
+    "start_line": 1913,
+    "end_line": 1919,
+    "children": [
+     {
+      "标题": "3.1.1 系統功能需求",
+      "level": 4,
+      "start_line": 1914,
+      "end_line": 1914,
+      "children": []
+     },
+     {
+      "标题": "3.1.2 系統技術需求",
+      "level": 4,
+      "start_line": 1915,
+      "end_line": 1915,
+      "children": []
+     },
+     {
+      "标题": "3.1.3 系統環境需求",
+      "level": 4,
+      "start_line": 1916,
+      "end_line": 1916,
+      "children": []
+     },
+     {
+      "标题": "3.1.4 系統操作需求",
+      "level": 4,
+      "start_line": 1917,
+      "end_line": 1917,
+      "children": []
+     },
+     {
+      "标题": "3.1.5 系統支援軟體需求",
+      "level": 4,
+      "start_line": 1918,
+      "end_line": 1918,
+      "children": []
+     },
+     {
+      "标题": "3.1.6 系統通訊需求",
+      "level": 4,
+      "start_line": 1919,
+      "end_line": 1919,
+      "children": []
+     }
+    ]
+   },
+   {
+    "标题": "3.2 方法、技術及工具",
+    "level": 3,
+    "start_line": 1920,
+    "end_line": 1933,
+    "children": [
+     {
+      "标题": "3.2.1 開發方法與關鍵技術",
+      "level": 4,
+      "start_line": 1921,
+      "end_line": 1921,
+      "children": []
+     },
+     {
+      "标题": "3.2.2 應用軟體開發工具",
+      "level": 4,
+      "start_line": 1922,
+      "end_line": 1922,
+      "children": []
+     },
+     {
+      "标题": "3.2.3 應用軟體測試工具與方法",
+      "level": 4,
+      "start_line": 1923,
+      "end_line": 1923,
+      "children": []
+     },
+     {
+      "标题": "3.2.4 資料庫系統",
+      "level": 4,
+      "start_line": 1924,
+      "end_line": 1927,
+      "children": []
+     },
+     {
+      "标题": "3.2.5 安全控管",
+      "level": 4,
+      "start_line": 1928,
+      "end_line": 1933,
+      "children": [
+       {
+        "标题": "3.2.5.1 回復處理方法",
+        "level": 5,
+        "start_line": 1929,
+        "end_line": 1929,
+        "children": []
+       },
+       {
+        "标题": "3.2.5.2 資料備援方式",
+        "level": 5,
+        "start_line": 1930,
+        "end_line": 1930,
+        "children": []
+       },
+       {
+        "标题": "3.2.5.3 系統及資料庫存取安全控制及加密能力",
+        "level": 5,
+        "start_line": 1931,
+        "end_line": 1931,
+        "children": []
+       },
+       {
+        "标题": "3.2.5.4 資安防護能力（請檢附附件8-11說明各項系統防護評量",
+        "level": 5,
+        "start_line": 1932,
+        "end_line": 1933,
+        "children": []
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "标题": "3.3 架構設計",
+    "level": 3,
+    "start_line": 1934,
+    "end_line": 1938,
+    "children": [
+     {
+      "标题": "3.3.1 系統架構",
+      "level": 4,
+      "start_line": 1935,
+      "end_line": 1935,
+      "children": []
+     },
+     {
+      "标题": "3.3.2 系統架構可行性",
+      "level": 4,
+      "start_line": 1936,
+      "end_line": 1936,
+      "children": []
+     },
+     {
+      "标题": "3.3.3 能否符合業務的特性",
+      "level": 4,
+      "start_line": 1937,
+      "end_line": 1937,
+      "children": []
+     },
+     {
+      "标题": "3.3.4 系統的架構是否具彈性及擴充性",
+      "level": 4,
+      "start_line": 1938,
+      "end_line": 1938,
+      "children": []
+     }
+    ]
+   },
+   {
+    "标题": "3.4 系統特性",
+    "level": 3,
+    "start_line": 1939,
+    "end_line": 1939,
+    "children": []
+   },
+   {
+    "标题": "3.5 預期效益",
+    "level": 3,
+    "start_line": 1940,
+    "end_line": 1940,
+    "children": []
+   }
+  ]
+ },
+ {
+  "标题": "第四章 管理建議",
+  "level": 1,
+  "start_line": 1941,
+  "end_line": 1951,
+  "children": [
+   {
+    "标题": "4.1 專案時程",
+    "level": 3,
+    "start_line": 1942,
+    "end_line": 1945,
+    "children": [
+     {
+      "标题": "4.1.1 工作項目劃分",
+      "level": 4,
+      "start_line": 1943,
+      "end_line": 1943,
+      "children": []
+     },
+     {
+      "标题": "4.1.2 工作時程與重要查核點",
+      "level": 4,
+      "start_line": 1944,
+      "end_line": 1944,
+      "children": []
+     },
+     {
+      "标题": "4.1.3 交付項目與日期",
+      "level": 4,
+      "start_line": 1945,
+      "end_line": 1945,
+      "children": []
+     }
+    ]
+   },
+   {
+    "标题": "4.2 專案規劃（包括專案管理、建構管理及品質保證）",
+    "level": 3,
+    "start_line": 1946,
+    "end_line": 1946,
+    "children": []
+   },
+   {
+    "标题": "4.3 專案人員及經歷",
+    "level": 3,
+    "start_line": 1947,
+    "end_line": 1947,
+    "children": []
+   },
+   {
+    "标题": "4.4 需求異動管理",
+    "level": 3,
+    "start_line": 1948,
+    "end_line": 1948,
+    "children": []
+   },
+   {
+    "标题": "4.5 保固方式",
+    "level": 3,
+    "start_line": 1949,
+    "end_line": 1949,
+    "children": []
+   },
+   {
+    "标题": "4.6 教育訓練",
+    "level": 3,
+    "start_line": 1950,
+    "end_line": 1950,
+    "children": []
+   },
+   {
+    "标题": "4.7 服務水準協定",
+    "level": 3,
+    "start_line": 1951,
+    "end_line": 1951,
+    "children": []
+   }
+  ]
+ },
+ {
+  "标题": "第五章 商業條款及風險評估",
+  "level": 1,
+  "start_line": 1952,
+  "end_line": 1974,
+  "children": [
+   {
+    "标题": "5.1 廠商績效及履約能力",
+    "level": 3,
+    "start_line": 1953,
+    "end_line": 1972,
+    "children": [
+     {
+      "标题": "5.1.1 公司資源及支援能力",
+      "level": 4,
+      "start_line": 1954,
+      "end_line": 1954,
+      "children": []
+     },
+     {
+      "标题": "5.1.2 公司整體說明、財務及商譽",
+      "level": 4,
+      "start_line": 1955,
+      "end_line": 1956,
+      "children": []
+     },
+     {
+      "标题": "5.1.3 相關專案經驗或實績",
+      "level": 4,
+      "start_line": 1957,
+      "end_line": 1962,
+      "children": []
+     },
+     {
+      "标题": "5.1.4 政府專案經驗",
+      "level": 4,
+      "start_line": 1963,
+      "end_line": 1965,
+      "children": []
+     },
+     {
+      "标题": "5.1.5 履約品質（效率、勞僱關係）",
+      "level": 4,
+      "start_line": 1966,
+      "end_line": 1969,
+      "children": []
+     },
+     {
+      "标题": "5.1.6 買方反應（提具證明文件尤佳）",
+      "level": 4,
+      "start_line": 1970,
+      "end_line": 1972,
+      "children": []
+     }
+    ]
+   },
+   {
+    "标题": "5.2 風險管理",
+    "level": 3,
+    "start_line": 1973,
+    "end_line": 1974,
+    "children": []
+   }
+  ]
+ },
+ {
+  "标题": "第六章 創意",
+  "level": 1,
+  "start_line": 1975,
+  "end_line": 1978,
+  "children": [
+   {
+    "标题": "6.1 創意",
+    "level": 3,
+    "start_line": 1976,
+    "end_line": 1978,
+    "children": []
+   }
+  ]
+ },
+ {
+  "标题": "第七章 廠商企業社會責任（CSR）指標",
+  "level": 1,
+  "start_line": 1979,
+  "end_line": 1990,
+  "children": [
+   {
+    "标题": "7.1 為員工加薪",
+    "level": 3,
+    "start_line": 1980,
+    "end_line": 1983,
+    "children": []
+   },
+   {
+    "标题": "7.2 提供員工「工作與生活平衡」措施",
+    "level": 3,
+    "start_line": 1984,
+    "end_line": 1985,
+    "children": []
+   },
+   {
+    "标题": "7.3 辦理綠色採購",
+    "level": 3,
+    "start_line": 1986,
+    "end_line": 1990,
+    "children": []
+   }
+  ]
+ },
+ {
+  "标题": "第八章 專案成本建議",
+  "level": 1,
+  "start_line": 1991,
+  "end_line": 1996,
+  "children": [
+   {
+    "标题": "8.1 成本分析",
+    "level": 3,
+    "start_line": 1992,
+    "end_line": 1993,
+    "children": []
+   },
+   {
+    "标题": "8.2 變更需求",
+    "level": 3,
+    "start_line": 1994,
+    "end_line": 1996,
+    "children": []
+   }
+  ]
+ },
+ {
+  "标题": "第九章 維護成本建議",
+  "level": 1,
+  "start_line": 1997,
+  "end_line": 2004,
+  "children": [
+   {
+    "标题": "9.1 成本分析",
+    "level": 3,
+    "start_line": 1998,
+    "end_line": 1999,
+    "children": []
+   },
+   {
+    "标题": "9.2 變更需求",
+    "level": 3,
+    "start_line": 2000,
+    "end_line": 2004,
+    "children": []
+   }
+  ]
+ },
+ {
+  "标题": "第十章 附錄",
+  "level": 1,
+  "start_line": 2005,
+  "end_line": 3612,
+  "children": [
+   {
+    "标题": "（二）裝訂及交付",
+    "level": 3,
+    "start_line": 2014,
+    "end_line": 2026,
+    "children": []
+   },
+   {
+    "标题": "（一）簡介",
+    "level": 3,
+    "start_line": 2027,
+    "end_line": 2029,
+    "children": []
+   },
+   {
+    "标题": "（二）技術需求",
+    "level": 3,
+    "start_line": 2030,
+    "end_line": 2049,
+    "children": []
+   },
+   {
+    "标题": "（三）技術建議",
+    "level": 3,
+    "start_line": 2050,
+    "end_line": 2057,
+    "children": []
+   },
+   {
+    "标题": "（一）簡介",
+    "level": 3,
+    "start_line": 2058,
+    "end_line": 2060,
+    "children": []
+   },
+   {
+    "标题": "（二）管理需求",
+    "level": 3,
+    "start_line": 2061,
+    "end_line": 2104,
+    "children": []
+   },
+   {
+    "标题": "（一）簡介",
+    "level": 3,
+    "start_line": 2105,
+    "end_line": 2107,
+    "children": []
+   },
+   {
+    "标题": "（二）商業條款及風險評估需求",
+    "level": 3,
+    "start_line": 2108,
+    "end_line": 2119,
+    "children": []
+   },
+   {
+    "标题": "（一）簡介",
+    "level": 3,
+    "start_line": 2120,
+    "end_line": 2121,
+    "children": []
+   },
+   {
+    "标题": "（二）創意需求",
+    "level": 3,
+    "start_line": 2122,
+    "end_line": 2124,
+    "children": []
+   },
+   {
+    "标题": "（一）簡介",
+    "level": 3,
+    "start_line": 2125,
+    "end_line": 2127,
+    "children": []
+   },
+   {
+    "标题": "（二）廠商企業社會責任（CSR）指標需求",
+    "level": 3,
+    "start_line": 2128,
+    "end_line": 2170,
+    "children": []
+   },
+   {
+    "标题": "（一）簡介",
+    "level": 3,
+    "start_line": 2171,
+    "end_line": 2173,
+    "children": []
+   },
+   {
+    "标题": "（二）成本分析",
+    "level": 3,
+    "start_line": 2174,
+    "end_line": 2221,
+    "children": []
+   },
+   {
+    "标题": "（一）簡介",
+    "level": 3,
+    "start_line": 2222,
+    "end_line": 2224,
+    "children": []
+   },
+   {
+    "标题": "（二）維護成本需求",
+    "level": 3,
+    "start_line": 2225,
+    "end_line": 2501,
+    "children": []
+   },
+   {
+    "标题": "3",
+    "level": 2,
+    "start_line": 2502,
+    "end_line": 2535,
+    "children": []
+   },
+   {
+    "标题": "36",
+    "level": 2,
+    "start_line": 2536,
+    "end_line": 2547,
+    "children": []
+   },
+   {
+    "标题": "25",
+    "level": 2,
+    "start_line": 2548,
+    "end_line": 2556,
+    "children": []
+   },
+   {
+    "标题": "8",
+    "level": 2,
+    "start_line": 2557,
+    "end_line": 2565,
+    "children": []
+   },
+   {
+    "标题": "3",
+    "level": 2,
+    "start_line": 2566,
+    "end_line": 2571,
+    "children": []
+   },
+   {
+    "标题": "20",
+    "level": 2,
+    "start_line": 2572,
+    "end_line": 2586,
+    "children": []
+   },
+   {
+    "标题": "1",
+    "level": 2,
+    "start_line": 2587,
+    "end_line": 2587,
+    "children": []
+   },
+   {
+    "标题": "2",
+    "level": 2,
+    "start_line": 2588,
+    "end_line": 2588,
+    "children": []
+   },
+   {
+    "标题": "3",
+    "level": 2,
+    "start_line": 2589,
+    "end_line": 2589,
+    "children": []
+   },
+   {
+    "标题": "4",
+    "level": 2,
+    "start_line": 2590,
+    "end_line": 2590,
+    "children": []
+   },
+   {
+    "标题": "5",
+    "level": 2,
+    "start_line": 2591,
+    "end_line": 2591,
+    "children": []
+   },
+   {
+    "标题": "6",
+    "level": 2,
+    "start_line": 2592,
+    "end_line": 2592,
+    "children": []
+   },
+   {
+    "标题": "7",
+    "level": 2,
+    "start_line": 2593,
+    "end_line": 2619,
+    "children": []
+   },
+   {
+    "标题": "五、文件類別編碼如下：",
+    "level": 2,
+    "start_line": 2620,
+    "end_line": 2751,
+    "children": []
+   },
+   {
+    "标题": "一、查核要點概述",
+    "level": 2,
+    "start_line": 2752,
+    "end_line": 2753,
+    "children": []
+   },
+   {
+    "标题": "二、後續改善作為說明",
+    "level": 2,
+    "start_line": 2754,
+    "end_line": 2754,
+    "children": []
+   },
+   {
+    "标题": "三、上期改善作為辦理情形",
+    "level": 2,
+    "start_line": 2755,
+    "end_line": 2755,
+    "children": []
+   },
+   {
+    "标题": "四、意見及建議",
+    "level": 2,
+    "start_line": 2756,
+    "end_line": 2765,
+    "children": []
+   },
+   {
+    "标题": "1 作業進度是否符合專案時程?",
+    "level": 2,
+    "start_line": 2766,
+    "end_line": 2769,
+    "children": []
+   },
+   {
+    "标题": "2 程式測試之檢核：",
+    "level": 2,
+    "start_line": 2770,
+    "end_line": 2781,
+    "children": []
+   },
+   {
+    "标题": "3 資料保密之檢核：",
+    "level": 2,
+    "start_line": 2782,
+    "end_line": 2813,
+    "children": []
+   },
+   {
+    "标题": "4 開發環境檢核：",
+    "level": 2,
+    "start_line": 2814,
+    "end_line": 2832,
+    "children": []
+   },
+   {
+    "标题": "一、 下列為經法務部同意保留資料清冊（包含書面及電子檔案）：",
+    "level": 2,
+    "start_line": 2833,
+    "end_line": 2840,
+    "children": []
+   },
+   {
+    "标题": "四、 立切結書人已確實遵守本專案直接或間接蒐集、處理及利用資料之返",
+    "level": 2,
+    "start_line": 2841,
+    "end_line": 2843,
+    "children": []
+   },
+   {
+    "标题": "五、 一併檢附立切結書人留存個人資料返還、銷毀或刪除之紀錄（含方",
+    "level": 2,
+    "start_line": 2844,
+    "end_line": 2938,
+    "children": []
+   },
+   {
+    "标题": "四、逾越機關所許可之閒置時間或可使用期限",
+    "level": 2,
+    "start_line": 2939,
+    "end_line": 2949,
+    "children": []
+   },
+   {
+    "标题": "二、使用者之權限檢查作業應於伺服器端完",
+    "level": 2,
+    "start_line": 2950,
+    "end_line": 2952,
+    "children": []
+   },
+   {
+    "标题": "三、應監控遠端存取機關內部網段或資通系統",
+    "level": 2,
+    "start_line": 2953,
+    "end_line": 2980,
+    "children": []
+   },
+   {
+    "标题": "二、機關規定需要即時通報之日誌處理失效事",
+    "level": 2,
+    "start_line": 2981,
+    "end_line": 3090,
+    "children": []
+   },
+   {
+    "标题": "1",
+    "level": 2,
+    "start_line": 3091,
+    "end_line": 3091,
+    "children": []
+   },
+   {
+    "标题": "2",
+    "level": 2,
+    "start_line": 3092,
+    "end_line": 3102,
+    "children": []
+   },
+   {
+    "标题": "1",
+    "level": 2,
+    "start_line": 3103,
+    "end_line": 3103,
+    "children": []
+   },
+   {
+    "标题": "3",
+    "level": 2,
+    "start_line": 3104,
+    "end_line": 3118,
+    "children": []
+   },
+   {
+    "标题": "1",
+    "level": 2,
+    "start_line": 3119,
+    "end_line": 3119,
+    "children": []
+   },
+   {
+    "标题": "5",
+    "level": 2,
+    "start_line": 3120,
+    "end_line": 3129,
+    "children": []
+   },
+   {
+    "标题": "二、使用公開、國際機構驗證且未遭破解之演",
+    "level": 2,
+    "start_line": 3130,
+    "end_line": 3215,
+    "children": []
+   },
+   {
+    "标题": "二、 已逾期之臨時或緊急帳號應刪除或",
+    "level": 2,
+    "start_line": 3216,
+    "end_line": 3225,
+    "children": []
+   },
+   {
+    "标题": "四、 逾越機關所許可之預期閒置時間或",
+    "level": 2,
+    "start_line": 3226,
+    "end_line": 3250,
+    "children": []
+   },
+   {
+    "标题": "二、使用者之權限檢查作業應於伺服器",
+    "level": 2,
+    "start_line": 3251,
+    "end_line": 3255,
+    "children": []
+   },
+   {
+    "标题": "三、應監控遠端存取機關內部網段或資",
+    "level": 2,
+    "start_line": 3256,
+    "end_line": 3272,
+    "children": []
+   },
+   {
+    "标题": "一、 訂定日誌之記錄時間週期及留存政",
+    "level": 2,
+    "start_line": 3273,
+    "end_line": 3278,
+    "children": []
+   },
+   {
+    "标题": "二、 確保資通系統有記錄特定事件之功",
+    "level": 2,
+    "start_line": 3279,
+    "end_line": 3285,
+    "children": []
+   },
+   {
+    "标题": "三、",
+    "level": 2,
+    "start_line": 3286,
+    "end_line": 3318,
+    "children": []
+   },
+   {
+    "标题": "二、機關規定需要即時通報之日誌處理",
+    "level": 2,
+    "start_line": 3319,
+    "end_line": 3325,
+    "children": []
+   },
+   {
+    "标题": "一、 資通系統應使用系統內部時鐘產生",
+    "level": 2,
+    "start_line": 3326,
+    "end_line": 3333,
+    "children": []
+   },
+   {
+    "标题": "二、 系統內部時鐘應定期與基準時間源",
+    "level": 2,
+    "start_line": 3334,
+    "end_line": 3341,
+    "children": []
+   },
+   {
+    "标题": "一、",
+    "level": 2,
+    "start_line": 3342,
+    "end_line": 3348,
+    "children": []
+   },
+   {
+    "标题": "二、 應運用雜湊或其他適當方式之完整",
+    "level": 2,
+    "start_line": 3349,
+    "end_line": 3356,
+    "children": []
+   },
+   {
+    "标题": "三、定期備份日誌至原系統外之其他實",
+    "level": 2,
+    "start_line": 3357,
+    "end_line": 3371,
+    "children": []
+   },
+   {
+    "标题": "二、 對資通系統之存取採取多因子鑑別",
+    "level": 2,
+    "start_line": 3372,
+    "end_line": 3413,
+    "children": []
+   },
+   {
+    "标题": "六、 身分驗證機制應防範自動化程式之",
+    "level": 2,
+    "start_line": 3414,
+    "end_line": 3418,
+    "children": []
+   },
+   {
+    "标题": "七、 密碼重設機制對使用者重新身分確",
+    "level": 2,
+    "start_line": 3419,
+    "end_line": 3426,
+    "children": []
+   },
+   {
+    "标题": "一、資通系統應遮蔽鑑別過程中之資",
+    "level": 2,
+    "start_line": 3427,
+    "end_line": 3454,
+    "children": []
+   },
+   {
+    "标题": "二、系統應具備發生嚴重錯誤時之通知",
+    "level": 2,
+    "start_line": 3455,
+    "end_line": 3488,
+    "children": []
+   },
+   {
+    "标题": "二、使用公開、國際機構驗證且未遭破",
+    "level": 2,
+    "start_line": 3489,
+    "end_line": 3508,
+    "children": []
+   },
+   {
+    "标题": "一、 使用者輸入資料合法性檢查應置放",
+    "level": 2,
+    "start_line": 3509,
+    "end_line": 3612,
+    "children": []
+   }
+  ]
+ }
+]

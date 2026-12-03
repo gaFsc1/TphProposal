@@ -1,0 +1,726 @@
+[
+ {
+  "标题": "計畫摘要",
+  "level": 1,
+  "start_line": 306,
+  "end_line": 343,
+  "children": []
+ },
+ {
+  "标题": "研究背景分析及目的",
+  "level": 1,
+  "start_line": 344,
+  "end_line": 470,
+  "children": [
+   {
+    "标题": "計畫背景分析",
+    "level": 2,
+    "start_line": 346,
+    "end_line": 389,
+    "children": [
+     {
+      "标题": "國際藥品供應鏈結構性脆弱持續升高",
+      "level": 3,
+      "start_line": 348,
+      "end_line": 362,
+      "children": []
+     },
+     {
+      "标题": "我國藥品供應風險管理現況與115年度推進成果",
+      "level": 3,
+      "start_line": 363,
+      "end_line": 375,
+      "children": []
+     },
+     {
+      "标题": "現行機制仍待補強之五項缺口",
+      "level": 3,
+      "start_line": 376,
+      "end_line": 389,
+      "children": []
+     }
+    ]
+   },
+   {
+    "标题": "計畫目的",
+    "level": 2,
+    "start_line": 390,
+    "end_line": 424,
+    "children": []
+   },
+   {
+    "标题": "國內外相關研究與文獻收集進展說明",
+    "level": 2,
+    "start_line": 425,
+    "end_line": 470,
+    "children": []
+   }
+  ]
+ },
+ {
+  "标题": "計畫研究方法、步驟及預期成果",
+  "level": 1,
+  "start_line": 471,
+  "end_line": 1992,
+  "children": [
+   {
+    "标题": "藥品供應風險分級架構之維護與精進",
+    "level": 2,
+    "start_line": 501,
+    "end_line": 564,
+    "children": []
+   },
+   {
+    "标题": "藥品關係網路之研析與結構化",
+    "level": 2,
+    "start_line": 565,
+    "end_line": 1233,
+    "children": [
+     {
+      "标题": "研擬藥品關係網路之關係類型",
+      "level": 3,
+      "start_line": 567,
+      "end_line": 712,
+      "children": []
+     },
+     {
+      "标题": "建立藥品節點辨識原則及編碼",
+      "level": 3,
+      "start_line": 713,
+      "end_line": 1017,
+      "children": []
+     },
+     {
+      "标题": "研析藥品關係網路資料綱要並建立初步連動關係資料集",
+      "level": 3,
+      "start_line": 1018,
+      "end_line": 1233,
+      "children": []
+     }
+    ]
+   },
+   {
+    "标题": "研發輔助替代藥品建議之機制",
+    "level": 2,
+    "start_line": 1234,
+    "end_line": 1553,
+    "children": [
+     {
+      "标题": "研擬及建立替代藥品決策支援機制",
+      "level": 3,
+      "start_line": 1236,
+      "end_line": 1511,
+      "children": [
+       {
+        "标题": "知識與證據蒐集",
+        "level": 4,
+        "start_line": 1238,
+        "end_line": 1278,
+        "children": []
+       },
+       {
+        "标题": "替代藥品判定要素",
+        "level": 4,
+        "start_line": 1279,
+        "end_line": 1294,
+        "children": []
+       },
+       {
+        "标题": "判定原則與替代層級",
+        "level": 4,
+        "start_line": 1295,
+        "end_line": 1369,
+        "children": []
+       },
+       {
+        "标题": "替代藥品知識架構與決策支援機制",
+        "level": 4,
+        "start_line": 1370,
+        "end_line": 1425,
+        "children": []
+       },
+       {
+        "标题": "替代藥品辨識流程",
+        "level": 4,
+        "start_line": 1426,
+        "end_line": 1481,
+        "children": []
+       },
+       {
+        "标题": "不同缺藥情境之替代藥品辨識分析",
+        "level": 4,
+        "start_line": 1482,
+        "end_line": 1505,
+        "children": []
+       },
+       {
+        "标题": "預期成果",
+        "level": 4,
+        "start_line": 1506,
+        "end_line": 1511,
+        "children": []
+       }
+      ]
+     },
+     {
+      "标题": "機制之回溯驗證與調校",
+      "level": 3,
+      "start_line": 1512,
+      "end_line": 1553,
+      "children": [
+       {
+        "标题": "驗證案例選定",
+        "level": 4,
+        "start_line": 1514,
+        "end_line": 1517,
+        "children": []
+       },
+       {
+        "标题": "驗證方法與指標",
+        "level": 4,
+        "start_line": 1518,
+        "end_line": 1531,
+        "children": []
+       },
+       {
+        "标题": "調校方式",
+        "level": 4,
+        "start_line": 1532,
+        "end_line": 1535,
+        "children": []
+       },
+       {
+        "标题": "與AI、檢索及生成式技術整合之應用方式",
+        "level": 4,
+        "start_line": 1536,
+        "end_line": 1547,
+        "children": []
+       },
+       {
+        "标题": "預期成果",
+        "level": 4,
+        "start_line": 1548,
+        "end_line": 1553,
+        "children": []
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "标题": "藥品供應缺口AI監測技術之研析及應用",
+    "level": 2,
+    "start_line": 1554,
+    "end_line": 1862,
+    "children": [
+     {
+      "标题": "蒐整研析進階AI技術監測藥品供應缺口之方法學",
+      "level": 3,
+      "start_line": 1556,
+      "end_line": 1630,
+      "children": []
+     },
+     {
+      "标题": "建立藥品監測預警模組機制及協作架構",
+      "level": 3,
+      "start_line": 1631,
+      "end_line": 1862,
+      "children": []
+     }
+    ]
+   },
+   {
+    "标题": "協助藥物供應監測系統發展計畫",
+    "level": 2,
+    "start_line": 1863,
+    "end_line": 1898,
+    "children": [
+     {
+      "标题": "提供專業意見與諮詢建議",
+      "level": 3,
+      "start_line": 1867,
+      "end_line": 1884,
+      "children": [
+       {
+        "标题": "本計畫研究成果技術移轉與諮詢會議規劃",
+        "level": 4,
+        "start_line": 1869,
+        "end_line": 1870,
+        "children": []
+       },
+       {
+        "标题": "依本研究成果規劃10小時之技術移轉與諮詢會議如下表所示，諮詢會議可搭配本團隊與 貴署例行工作會議實施，惟會議內容得視專案實際執行結果，進行適當之調整。",
+        "level": 4,
+        "start_line": 1871,
+        "end_line": 1880,
+        "children": []
+       },
+       {
+        "标题": "針對各項諮詢服務，依據重要主題內容視實際需要，提供相關諮詢建議文件。",
+        "level": 4,
+        "start_line": 1881,
+        "end_line": 1882,
+        "children": []
+       },
+       {
+        "标题": "配合 貴署需求所出席的相關會議，包含參與本計畫相關之分析研討或其他臨時會議，本團隊可協助提供會議簡報資料、書面說明及會後意見整理。",
+        "level": 4,
+        "start_line": 1883,
+        "end_line": 1884,
+        "children": []
+       }
+      ]
+     },
+     {
+      "标题": "研究成果規格化移轉",
+      "level": 3,
+      "start_line": 1885,
+      "end_line": 1898,
+      "children": []
+     }
+    ]
+   },
+   {
+    "标题": "定期辦理履約執行進度說明會",
+    "level": 2,
+    "start_line": 1899,
+    "end_line": 1919,
+    "children": []
+   },
+   {
+    "标题": "辦理專家會議",
+    "level": 2,
+    "start_line": 1920,
+    "end_line": 1982,
+    "children": [
+     {
+      "标题": "專家討論會議定位與功能",
+      "level": 3,
+      "start_line": 1922,
+      "end_line": 1927,
+      "children": []
+     },
+     {
+      "标题": "專家討論會議參與名單",
+      "level": 3,
+      "start_line": 1928,
+      "end_line": 1944,
+      "children": []
+     },
+     {
+      "标题": "專家討論會議規畫內容",
+      "level": 3,
+      "start_line": 1945,
+      "end_line": 1982,
+      "children": []
+     }
+    ]
+   },
+   {
+    "标题": "其他事項",
+    "level": 2,
+    "start_line": 1983,
+    "end_line": 1992,
+    "children": [
+     {
+      "标题": "資訊安全與保密協議",
+      "level": 3,
+      "start_line": 1985,
+      "end_line": 1988,
+      "children": []
+     },
+     {
+      "标题": "綠色採購",
+      "level": 3,
+      "start_line": 1989,
+      "end_line": 1992,
+      "children": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "标题": "研究人力介紹",
+  "level": 1,
+  "start_line": 1993,
+  "end_line": 2220,
+  "children": [
+   {
+    "标题": "本次研究團隊組織結構",
+    "level": 2,
+    "start_line": 1995,
+    "end_line": 2014,
+    "children": []
+   },
+   {
+    "标题": "本次研究團隊優勢說明",
+    "level": 2,
+    "start_line": 2015,
+    "end_line": 2042,
+    "children": []
+   },
+   {
+    "标题": "計畫主持人及其近三年之研究成果",
+    "level": 2,
+    "start_line": 2043,
+    "end_line": 2056,
+    "children": []
+   },
+   {
+    "标题": "協同主持人及其近三年之研究成果",
+    "level": 2,
+    "start_line": 2057,
+    "end_line": 2106,
+    "children": []
+   },
+   {
+    "标题": "專案團隊成員經歷",
+    "level": 2,
+    "start_line": 2107,
+    "end_line": 2220,
+    "children": []
+   }
+  ]
+ },
+ {
+  "标题": "執行機構介紹",
+  "level": 1,
+  "start_line": 2221,
+  "end_line": 2807,
+  "children": [
+   {
+    "标题": "本計畫相關重要工作經驗說明",
+    "level": 2,
+    "start_line": 2223,
+    "end_line": 2300,
+    "children": []
+   },
+   {
+    "标题": "近五年相關專案執行內容統計數據",
+    "level": 2,
+    "start_line": 2301,
+    "end_line": 2314,
+    "children": []
+   },
+   {
+    "标题": "執行機構研究環境及儀器設備",
+    "level": 2,
+    "start_line": 2315,
+    "end_line": 2516,
+    "children": [
+     {
+      "标题": "資誠PwC研究資源介紹",
+      "level": 3,
+      "start_line": 2317,
+      "end_line": 2342,
+      "children": []
+     },
+     {
+      "标题": "國立陽明交通大學介紹",
+      "level": 3,
+      "start_line": 2343,
+      "end_line": 2358,
+      "children": [
+       {
+        "标题": "跨域研究與智慧醫療整合基礎",
+        "level": 4,
+        "start_line": 2345,
+        "end_line": 2350,
+        "children": []
+       },
+       {
+        "标题": "數位醫學暨智慧醫療研究中心及資料平台資源",
+        "level": 4,
+        "start_line": 2351,
+        "end_line": 2358,
+        "children": []
+       }
+      ]
+     },
+     {
+      "标题": "本案研究環境及相關儀器設備資源介紹",
+      "level": 3,
+      "start_line": 2359,
+      "end_line": 2516,
+      "children": []
+     }
+    ]
+   },
+   {
+    "标题": "資誠生醫產業服務團隊介紹與類似案件實績",
+    "level": 2,
+    "start_line": 2517,
+    "end_line": 2624,
+    "children": [
+     {
+      "标题": "資誠發布之生醫產業研究報告",
+      "level": 3,
+      "start_line": 2521,
+      "end_line": 2600,
+      "children": []
+     },
+     {
+      "标题": "資誠舉辦生醫產業會議與論壇",
+      "level": 3,
+      "start_line": 2601,
+      "end_line": 2624,
+      "children": []
+     }
+    ]
+   },
+   {
+    "标题": "資誠風險管理暨數位轉型團隊介紹與類似案件實績",
+    "level": 2,
+    "start_line": 2625,
+    "end_line": 2698,
+    "children": []
+   },
+   {
+    "标题": "執行機構簡介",
+    "level": 2,
+    "start_line": 2699,
+    "end_line": 2807,
+    "children": []
+   }
+  ]
+ },
+ {
+  "标题": "專案進度管理及履約能力",
+  "level": 1,
+  "start_line": 2808,
+  "end_line": 2963,
+  "children": [
+   {
+    "标题": "專案期程執行進度規劃",
+    "level": 2,
+    "start_line": 2812,
+    "end_line": 2875,
+    "children": []
+   },
+   {
+    "标题": "專案品質控管及保證措施",
+    "level": 2,
+    "start_line": 2876,
+    "end_line": 2895,
+    "children": [
+     {
+      "标题": "專案整體品質目標",
+      "level": 3,
+      "start_line": 2878,
+      "end_line": 2881,
+      "children": []
+     },
+     {
+      "标题": "品質控制程序",
+      "level": 3,
+      "start_line": 2882,
+      "end_line": 2895,
+      "children": []
+     }
+    ]
+   },
+   {
+    "标题": "需求管理",
+    "level": 2,
+    "start_line": 2896,
+    "end_line": 2939,
+    "children": [
+     {
+      "标题": "專案計劃管理",
+      "level": 3,
+      "start_line": 2898,
+      "end_line": 2905,
+      "children": []
+     },
+     {
+      "标题": "問題管理",
+      "level": 3,
+      "start_line": 2906,
+      "end_line": 2913,
+      "children": []
+     },
+     {
+      "标题": "專案溝通",
+      "level": 3,
+      "start_line": 2914,
+      "end_line": 2939,
+      "children": []
+     }
+    ]
+   },
+   {
+    "标题": "雙方配合事項",
+    "level": 2,
+    "start_line": 2940,
+    "end_line": 2955,
+    "children": []
+   },
+   {
+    "标题": "專案變更管理程序",
+    "level": 2,
+    "start_line": 2956,
+    "end_line": 2963,
+    "children": []
+   }
+  ]
+ },
+ {
+  "标题": "經費需求分析",
+  "level": 1,
+  "start_line": 2964,
+  "end_line": 3008,
+  "children": []
+ },
+ {
+  "标题": "廠商企業社會責任(CSR)指標",
+  "level": 1,
+  "start_line": 3009,
+  "end_line": 3204,
+  "children": [
+   {
+    "标题": "資誠企業社會責任具體實踐",
+    "level": 2,
+    "start_line": 3011,
+    "end_line": 3174,
+    "children": [
+     {
+      "标题": "策略與治理",
+      "level": 3,
+      "start_line": 3029,
+      "end_line": 3032,
+      "children": []
+     },
+     {
+      "标题": "風險管理",
+      "level": 3,
+      "start_line": 3033,
+      "end_line": 3036,
+      "children": []
+     },
+     {
+      "标题": "協助產業永續",
+      "level": 3,
+      "start_line": 3037,
+      "end_line": 3040,
+      "children": []
+     },
+     {
+      "标题": "促進社會永續發展",
+      "level": 3,
+      "start_line": 3041,
+      "end_line": 3044,
+      "children": []
+     },
+     {
+      "标题": "環境保護",
+      "level": 3,
+      "start_line": 3045,
+      "end_line": 3066,
+      "children": []
+     },
+     {
+      "标题": "智識領導",
+      "level": 3,
+      "start_line": 3067,
+      "end_line": 3070,
+      "children": []
+     },
+     {
+      "标题": "人才培育",
+      "level": 3,
+      "start_line": 3071,
+      "end_line": 3174,
+      "children": []
+     }
+    ]
+   },
+   {
+    "标题": "專業服務深獲海內外肯定與殊榮",
+    "level": 2,
+    "start_line": 3175,
+    "end_line": 3204,
+    "children": [
+     {
+      "标题": "E（環境保護）",
+      "level": 3,
+      "start_line": 3177,
+      "end_line": 3186,
+      "children": []
+     },
+     {
+      "标题": "S （社會責任）",
+      "level": 3,
+      "start_line": 3187,
+      "end_line": 3194,
+      "children": []
+     },
+     {
+      "标题": "G （公司治理）",
+      "level": 3,
+      "start_line": 3195,
+      "end_line": 3204,
+      "children": []
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "标题": "其他重要參考資料",
+  "level": 1,
+  "start_line": 3205,
+  "end_line": 3326,
+  "children": [
+   {
+    "标题": "【附件 1】本團隊於本計畫預計使用之資料庫來源",
+    "level": 2,
+    "start_line": 3207,
+    "end_line": 3235,
+    "children": []
+   },
+   {
+    "标题": "【附件 2】廠商取得相關認證、證照取得時間",
+    "level": 2,
+    "start_line": 3236,
+    "end_line": 3239,
+    "children": []
+   },
+   {
+    "标题": "【附件 3】保密承諾書範本",
+    "level": 2,
+    "start_line": 3240,
+    "end_line": 3243,
+    "children": []
+   },
+   {
+    "标题": "【附件 4】資誠聯合會計師事務所114年度綠色採購金額證明文件",
+    "level": 2,
+    "start_line": 3244,
+    "end_line": 3249,
+    "children": []
+   },
+   {
+    "标题": "【附件 5】為員工加薪證明文件",
+    "level": 2,
+    "start_line": 3250,
+    "end_line": 3259,
+    "children": []
+   },
+   {
+    "标题": "【附件 6】提供員工「工作與生活平衡」措施證明文件",
+    "level": 2,
+    "start_line": 3260,
+    "end_line": 3269,
+    "children": []
+   },
+   {
+    "标题": "【附件 7】計畫主持人及協同主持人資格證明",
+    "level": 2,
+    "start_line": 3270,
+    "end_line": 3326,
+    "children": []
+   }
+  ]
+ }
+]

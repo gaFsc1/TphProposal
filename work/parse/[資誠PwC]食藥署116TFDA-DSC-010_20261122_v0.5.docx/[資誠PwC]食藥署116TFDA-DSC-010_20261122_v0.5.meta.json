@@ -1,0 +1,25 @@
+{
+ "source": "[資誠PwC]食藥署116TFDA-DSC-010_20261122_v0.5.docx",
+ "sha256": "050fd3e1d5094df652945908d42b2946f082b3c4eb29a58335bd38c294abb0a0",
+ "artifacts_sha256": "6028f4b5cbe6d259dfe05747f3df38f6fbefbf50ca3620edf68578d5d34bafd3",
+ "bytes": 20062034,
+ "conversion": "docx-native",
+ "chars": 180732,
+ "pages": null,
+ "headings": 100,
+ "top_level_titles": [
+  "計畫摘要",
+  "研究背景分析及目的",
+  "計畫研究方法、步驟及預期成果",
+  "研究人力介紹",
+  "執行機構介紹",
+  "專案進度管理及履約能力",
+  "經費需求分析",
+  "廠商企業社會責任(CSR)指標",
+  "其他重要參考資料"
+ ],
+ "tables": 80,
+ "images": 72,
+ "warnings": [],
+ "generated_at": "2026-12-03T20:53:49"
+}
