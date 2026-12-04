@@ -1,0 +1,65 @@
+{
+  "_note": "門檻（gates）為技術顧問建議值，須於執行 POC 前由團隊確認並凍結，不得看完結果再改。",
+
+  "normalization": {
+    "strip_punct_primary": false,
+    "_note": "主指標保留標點；報告另列去標點後之數字供對照。"
+  },
+
+  "preprocess": {
+    "remove_red": true,
+    "red_method": "red_channel",
+    "red_delta": 40,
+    "deskew_max_angle": 3.0,
+    "median_blur": 3,
+    "binarize": false,
+    "_note": "remove_red 只對彩色掃描有效；灰階掃描之紅章壓字須另看結果。red_method：red_channel=以 R 通道為灰階（建議）；mask=紅色像素改白（會抹掉重疊黑字，僅供對照）。binarize=false 時交由 Tesseract 內建二值化。"
+  },
+
+  "tesseract": {
+    "cmd": "C:/Program Files/Tesseract-OCR/tesseract.exe",
+    "lang": "chi_tra",
+    "oem": 1,
+    "psm": 6,
+    "_note": "建議使用 tessdata_best 之 chi_tra.traineddata。psm 6=單一文字區塊；表格頁可另試 psm 4 或 3。"
+  },
+
+  "trigger": {
+    "low_conf": 70,
+    "pattern": true,
+    "key_terms": true
+  },
+
+  "vlm": {
+    "base_url": "http://localhost:11434/v1",
+    "api_key": "",
+    "model": "gemma3:27b",
+    "quantization_note": "記錄實際量化等級，例如 Ollama 預設 Q4_K_M；須與預計部署之 AWQ/FP8 對照",
+    "json_mode": true,
+    "max_tokens": 256,
+    "timeout_sec": 120,
+    "concurrency": 1,
+    "crop_source": "deskew",
+    "crop_pad_px": 6,
+    "crop_min_height_px": 64,
+    "_note": "crop_source：deskew=糾偏後原色影像（保留紅章，讓 VLM 自行判讀）；ocr=前處理後影像。"
+  },
+
+  "policy_iii": {
+    "adopt_max_ocr_conf": 60,
+    "adopt_max_edit_ratio": 0.2,
+    "adopt_len_ratio_min": 0.8,
+    "adopt_len_ratio_max": 1.25,
+    "_note": "設計規則：兩邊一致即採用；關鍵欄位不一致一律不自動採用、列人工覆核；非關鍵欄位僅在 OCR 信心低、編輯距離小、長度比正常時採 VLM。"
+  },
+
+  "gates": {
+    "ocr_only_acc_min": 0.80,
+    "agree_wrong_rate_max": 0.02,
+    "vlm_ins_rate_max": 0.005,
+    "false_diff_rate_max": 0.30,
+    "trigger_recall_min": 0.80,
+    "review_lines_per_page_max": 10,
+    "_note": "ocr_only_acc_min：Path A 未達 → D2 傾向商用 SDK。agree_wrong_rate_max：超過 → 不把『雙引擎交叉驗證』列為技術亮點。"
+  }
+}

@@ -1,0 +1,7 @@
+PyMuPDF>=1.23
+opencv-python>=4.8
+numpy>=1.24
+Pillow>=10.0
+pytesseract>=0.3.10
+requests>=2.31
+rapidfuzz>=3.0   # 選用；未安裝時自動改用純 Python 對齊（較慢）
